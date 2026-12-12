@@ -13,7 +13,7 @@ const cast = [{ id: 'nana', lines: 'ai', remote: undefined, hidden: false }, { i
 const voiced = [{ id: 'nana', muted: false, voice: 'api' }, { id: 'kai', muted: false, voice: 'api' }] as const
 const live = { minutes: 30, maxGenerations: 100, warmupSeconds: 0, game: 'window', minecraftVision: false, eventsPort: '8080', rconPort: '24180', windowId: '' } as const
 const input = (goal: Goal, audience: Audience, you: You, over: Partial<StartInput> = {}): StartInput => ({
-  goal, options: { audience, you }, firstLine: '', stage: { cast: [...cast], hear: true, demo: false }, ai: [...voiced],
+  goal, options: { audience, you }, firstLine: '', stage: { cast: [...cast], hear: true }, ai: [...voiced],
   brain: model, features: { airi: false, vision: false }, live: { ...live }, ...over,
 })
 /** a start in a line: rec(mic, talk), the call, +handsfree */
@@ -86,6 +86,5 @@ test('a game goes to AIRI when the engine rule picks it, and is refused in words
 })
 
 test('what the stage lacks blocks the start, as the start options show', () => {
-  assert.equal(describe(startCalls(input('chat', 'me', 'hold', { stage: { cast: [...cast], hear: false, demo: false } }))), 'blocked: 按住说和免按键需要语音识别')
-  assert.equal(describe(startCalls(input('live', 'live', 'none', { stage: { cast: [...cast], hear: true, demo: true } }))), 'blocked: 直播间需要接上模型')
+  assert.equal(describe(startCalls(input('chat', 'me', 'hold', { stage: { cast: [...cast], hear: false } }))), 'blocked: 按住说和免按键需要语音识别')
 })

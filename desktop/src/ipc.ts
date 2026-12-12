@@ -18,6 +18,7 @@ import { readAiriGameConfig } from '#protocol/airiGame'
 import type { VoiceboxClient } from './voicebox'
 import type { SecretsStore } from './secrets'
 import type { RealtimeSockets } from './realtimeSocket'
+import type { UpdateCheck } from './updates'
 
 export type IpcDeps = {
   collab?: { state(): CollabState; start(config: CollabConfig): Promise<CollabState>; close(): Promise<CollabState> }
@@ -28,6 +29,7 @@ export type IpcDeps = {
   voicebox?: VoiceboxClient
   secrets?: SecretsStore
   realtimeSockets?: RealtimeSockets
+  updates?: UpdateCheck
   capabilities: () => string[]
   local: () => { port: number; commandUrl: string } | null
   hotkeys: { list: () => HotkeyState[]; set: (b: Binding[] | null) => HotkeyState[]; enabled: () => boolean; enable: (on: boolean) => HotkeyState[] }
@@ -64,6 +66,15 @@ export function registerIpc(deps: IpcDeps) {
     if (op === 'send') return sockets.send(id, a)
     if (op === 'close') { sockets.close(id); return true }
     return false
+  })
+  // a newer release on GitHub (updates.ts): the Stage editor only; null in a development run, which never checks
+  handle('livliv:updates', (event, op, value) => {
+    const updates = deps.updates
+    if (!updates || APP !== 'stage' || event.sender !== mainContents()) return null
+    if (op === 'get') return updates.get()
+    if (op === 'set' && typeof value === 'boolean') return updates.set(value)
+    if (op === 'dismiss' && typeof value === 'string' && value.length <= 64) return updates.dismiss(value)
+    throw new Error('unknown updates operation')
   })
   handle('livliv:secrets-set', async (event, name, value) => {
     if (!editor(event)) return false

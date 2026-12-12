@@ -32,7 +32,8 @@ export function useChecks(goal: Goal, partner: boolean): Check[] {
   const actor = me && actors.get(me.id), realtime = realtimeCredentials(loadRealtime())
   const engine = chooseEngine(brain, ai, { kind: 'live', needsAiri: true }, features)
   const context: CheckContext = {
-    model: brain.kind === 'demo' || !brainReady(brain) ? null : brain.kind === 'livliv' ? 'livliv.ai' : brain.model,
+    // the demo, played and still on: livliv.ai's text when it is on, else none of your own
+    model: brain.kind === 'demo' ? (livliv.text ? 'livliv.ai' : null) : !brainReady(brain) ? null : brain.kind === 'livliv' ? 'livliv.ai' : brain.model,
     ai: ai.map((c) => ({ name: c.name, voice: voiceRoute(c, speech), muted: c.muted })),
     face: me ? { name: me.name, tracking: actor?.inputPhase === 'on' && !!actor.tracking?.face, calibrated: !!actor && actor.calibratedAt > 0 } : null,
     partner, hear: livliv.voice || asrReady(speech), microphone: !!actor?.micActive,

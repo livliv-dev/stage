@@ -78,11 +78,10 @@ function openTwitch(channel: string, generation: number, attempt: number) {
   socket.onclose = () => {
     if (ws !== socket || generation !== epoch) return
     ws = null
-    if (attempt < 3) {
-      const delay = 2000 * 2 ** attempt
-      set({ status: 'connecting', error: tr("连接中断，") + delay / 1000 + tr(" 秒后重试") })
-      retryTimer = setTimeout(() => openTwitch(channel, generation, attempt + 1), delay)
-    } else set({ status: 'error', error: tr("无法连接 Twitch，请检查网络后重新连接") })
+    // tried again until it is back or you disconnect (a network drop ends nothing): 2, 4, 8 … s, at most a minute apart
+    const delay = Math.min(60_000, 2000 * 2 ** attempt)
+    set({ status: 'connecting', error: tr("连接中断，") + delay / 1000 + tr(" 秒后重试") })
+    retryTimer = setTimeout(() => openTwitch(channel, generation, attempt + 1), delay)
   }
 }
 export function connectTwitch(channel: string) {

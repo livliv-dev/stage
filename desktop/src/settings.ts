@@ -8,6 +8,7 @@ import { app } from 'electron'
 import { APP } from './config'
 import { readStageHotkeys, stagePrefix } from './hotkeys'
 import { defaultMotionSettings, readMotionSettings, type MotionSettings } from '#protocol/tracking'
+import { defaultUpdates, readUpdates, type UpdateSettings } from './updates'
 import type { Binding } from '#protocol/bridge'
 
 export type ClickMode = 'alpha' | 'all' | 'off'
@@ -27,8 +28,8 @@ export type Settings = {
   /** clickThrough 'alpha': clicks reach the character and pass through everywhere else; 'all': pass through
    *  everywhere (locked, back from the tray); 'off': an ordinary window. bounds: where each character's stage was */
   stage: { clickThrough: ClickMode; alwaysOnTop: boolean; bounds: Record<string, Rect> }
-  /** VTuber Stage has asked once whether to move the old LivLiv Stage.app to the Trash (oldApp.ts) */
-  oldAppAsked: boolean
+  /** LivLiv Stage's check for a newer release, once a day (updates.ts) */
+  updates: UpdateSettings
 }
 
 const FORMAT = 2
@@ -40,7 +41,7 @@ const DEFAULTS = (): Settings => ({
   trackingInput: defaultMotionSettings(),
   hotkeys: APP === 'stage' ? { enabled: false, prefix: stagePrefix(), bindings: null } : { enabled: true, prefix: 'Control+Alt', bindings: null },
   stage: { clickThrough: 'alpha', alwaysOnTop: true, bounds: {} },
-  oldAppAsked: false,
+  updates: defaultUpdates(),
 })
 
 const file = () => join(app.getPath('userData'), 'settings.json')
@@ -71,7 +72,7 @@ function merge(saved: Record<string, unknown>): Settings {
       alwaysOnTop: st.alwaysOnTop !== false,
       bounds: Object.fromEntries(Object.entries(o<Record<string, unknown>>(st.bounds)).filter((e): e is [string, Rect] => isRect(e[1])).slice(-50)),
     },
-    oldAppAsked: saved.oldAppAsked === true,
+    updates: readUpdates(saved.updates),
   }
 }
 

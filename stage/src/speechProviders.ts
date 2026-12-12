@@ -7,6 +7,8 @@ export type SpeechApi = { provider: string; base: string; key: string; model: st
 export type VoiceRoute = 'livliv' | 'api' | 'system' | 'none'
 /** tone: the model takes a speaking style (OpenAI's instructions); voicesPath: the API lists its voices there */
 export type SpeechProvider = { id: string; label: string; base: string; model: string; asr: string; voices?: string[]; voicesPath?: string; noKey?: boolean; keyUrl?: string; tone?: boolean
+  /** said under the row when it is chosen: what it is, for a service from someone else */
+  note?: string
   /** gives a WAV as it is made: a line starts being heard with its first piece (speakLive) */
   live?: boolean
   /** its voices that sound like a woman / a man, the best first: who gets which (apiVoice) */
@@ -17,6 +19,9 @@ export const SPEECH_PROVIDERS: SpeechProvider[] = [
     voices: ['longanhuan_v3.1', 'longanlingxi_v3.1', 'longanlang_v3.1', 'longhan_v3.1', 'longyuan_v3.1', 'longanzhi_v3.1'], keyUrl: 'https://bailian.console.aliyun.com/',
     women: ['longanhuan_v3.1', 'longyuan_v3.1'], men: ['longhan_v3.1', 'longanzhi_v3.1'] },
   { id: 'openai', label: 'OpenAI', live: true, base: 'https://api.openai.com/v1', model: 'gpt-4o-mini-tts', asr: 'gpt-4o-mini-transcribe', tone: true,
+    // tts-1, tts-1-hd and gpt-4o-mini-tts end on 2027-01-06 (OpenAI's deprecations page, read 12-12): its replacement
+    // is a realtime model, not this API
+    note: 'OpenAI 的这些语音模型 2027 年 1 月 6 日停用，之后请换一家',
     voices: ['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer', 'verse'], keyUrl: 'https://platform.openai.com/api-keys',
     women: ['coral', 'nova', 'shimmer', 'sage'], men: ['ash', 'onyx', 'echo', 'verse'] },
   { id: 'siliconflow', label: '硅基流动', base: 'https://api.siliconflow.cn/v1', model: 'FunAudioLLM/CosyVoice2-0.5B', asr: 'FunAudioLLM/SenseVoiceSmall',
@@ -25,6 +30,7 @@ export const SPEECH_PROVIDERS: SpeechProvider[] = [
   // Aniwaffle: expressive Japanese (and English) voices on its OpenAI-compatible /audio/speech; GET /voices lists the
   // built-in voices and the ones cloned in the key's workspace. Speaks only, no recognition
   { id: 'aniwaffle', label: 'Aniwaffle', base: 'https://aniwaffle.com/v1', model: 'waffle:0.1-preview', asr: '', voicesPath: '/voices', keyUrl: 'https://aniwaffle.com/app/keys',
+    note: '日语、英语动漫声线 · aniwaffle.com 的付费服务 · 用你自己的密钥',
     women: ['builtin_voice_051', 'builtin_voice_067', 'builtin_voice_048', 'builtin_voice_068', 'builtin_voice_065', 'builtin_voice_066', 'builtin_voice_069', 'builtin_voice_062'],
     men: ['builtin_voice_040', 'builtin_voice_041', 'builtin_voice_052', 'builtin_voice_059', 'builtin_voice_046', 'builtin_voice_054', 'builtin_voice_058', 'builtin_voice_056', 'builtin_voice_061'] },
   { id: 'kokoro', label: 'Kokoro', base: 'http://localhost:8880/v1', model: 'kokoro', asr: '', voicesPath: '/audio/voices', noKey: true },

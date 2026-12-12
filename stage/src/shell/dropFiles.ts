@@ -36,7 +36,7 @@ async function openProjectFile(file: File): Promise<string> {
 async function addModelFile(file: File): Promise<string> {
   const pick = await fromFiles([file])
   const c = newCharacter(store.get(), pick.name, pick.model, pick.persona, undefined, pick.card)
-  store.add(c, bubbleFor(c))
+  store.addCharacter(c, bubbleFor(c))
   store.select(c.id)
   return tr('已添加角色「{0}」', c.name)
 }

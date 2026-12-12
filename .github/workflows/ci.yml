@@ -45,7 +45,7 @@ jobs:
       matrix:
         include:
           - name: conversation
-            suites: chat memory demo-history lifecycle privacy start points say-once recording-scope model-switch app-livliv livliv-switch livliv-free airi-web
+            suites: chat memory demo-history lifecycle privacy start no-model points say-once recording-scope model-switch app-livliv livliv-switch livliv-free airi-web
           - name: voice
             suites: handsfree voice-setup realtime journey goals voicebox-dropout
           - name: editor
@@ -108,7 +108,7 @@ jobs:
           retention-days: 7
 
   # The Electron checks (npm run test:stage and the others in desktop/package.json) open real windows with the macOS
-  # Electron binary and stay local; here the shell's own unit tests.
+  # Electron binary and stay local; here the shell's own unit tests, and those of collab and neuro, which it bundles.
   desktop:
     name: desktop (build, unit tests)
     runs-on: ubuntu-24.04
@@ -124,6 +124,59 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: desktop/package-lock.json
+          cache-dependency-path: |
+            desktop/package-lock.json
+            collab/package-lock.json
+            neuro/package-lock.json
       - run: npm ci
       - run: npm test
+      - name: collab and neuro
+        working-directory: .
+        run: |
+          npm --prefix collab ci && npm --prefix collab test
+          npm --prefix neuro ci && npm --prefix neuro test && npm --prefix neuro run check
+
+  # The Windows installer on a clean Windows: built as a release is (npm run stage:win), installed silently for this
+  # user, the installed app started until its editor answers through the local Stage API, then uninstalled silently
+  # with its app data and checked gone (desktop/scripts/smoke-stage-win.mjs says how)
+  windows-installer:
+    name: windows installer (build, install, start, uninstall)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            stage/package-lock.json
+            desktop/package-lock.json
+      - run: npm ci
+        working-directory: stage
+      - run: npm ci
+      - name: Build the installer
+        run: npm run stage:win
+      - name: Install it silently
+        run: node scripts/smoke-stage-win.mjs install release-stage
+      - name: Start the installed app until its editor answers
+        run: node scripts/smoke-stage-win.mjs launch
+      - name: Uninstall it silently, with its app data
+        run: node scripts/smoke-stage-win.mjs uninstall --delete-app-data
+      - name: Keep the installer and logs of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-installer
+          path: |
+            desktop/release-stage/*.exe
+            desktop/release-stage/builder-*.y*ml
+            desktop/release-stage/smoke/
+          if-no-files-found: ignore
+          retention-days: 7

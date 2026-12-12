@@ -6,15 +6,15 @@ import path from 'node:path'
 import test from 'node:test'
 import { mirrorAssets, prepareMirror } from './prepare-download-mirror.mjs'
 
-function fixture(prefix = 'LivLiv-Stage', version = '0.4.1') {
+function fixture(version = '0.4.1') {
   return { tag_name: 'v' + version, draft: false, prerelease: false, assets: [
-    `${prefix}-${version}-arm64.dmg`, `${prefix}-${version}-x64.dmg`, `${prefix}-Setup-${version}.exe`,
+    `LivLiv-Stage-${version}-arm64.dmg`, `LivLiv-Stage-${version}-x64.dmg`, `LivLiv-Stage-Setup-${version}.exe`,
   ].map(name => ({ name, size: 4, digest: 'sha256:' + createHash('sha256').update('test').digest('hex') })) }
 }
 
-test('finds the installers under the new name, and under the old one in earlier releases', () => {
-  assert.deepEqual(mirrorAssets(fixture('VTuber-Stage', '1.1.0')).map(a => a.name),
-    ['VTuber-Stage-1.1.0-arm64.dmg', 'VTuber-Stage-1.1.0-x64.dmg', 'VTuber-Stage-Setup-1.1.0.exe'])
+test('finds the installers of a release, from the repository the workflow runs in', () => {
+  assert.deepEqual(mirrorAssets(fixture('1.1.0')).map(a => a.name),
+    ['LivLiv-Stage-1.1.0-arm64.dmg', 'LivLiv-Stage-1.1.0-x64.dmg', 'LivLiv-Stage-Setup-1.1.0.exe'])
   const repo = process.env.GITHUB_REPOSITORY || 'livliv-dev/vtuber-stage'
   assert.equal(mirrorAssets(fixture()).at(-1).source, `https://github.com/${repo}/releases/download/v0.4.1/LivLiv-Stage-Setup-0.4.1.exe`)
 })

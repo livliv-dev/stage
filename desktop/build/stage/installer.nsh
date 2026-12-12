@@ -1,6 +1,6 @@
-; VTuber Stage keeps its settings, keys and projects in the folder it had as LivLiv Stage (%APPDATA%\LivLiv Stage,
-; desktop/src/config.ts). The uninstaller's own --delete-app-data removes the folders named after the app as it is now;
-; this removes that one too when the app data goes (never on an update).
+; LivLiv Stage keeps its settings, keys and projects in %APPDATA%\LivLiv Stage (desktop/src/config.ts), whatever the
+; product name of a build. The uninstaller's own --delete-app-data removes the folders named after the app; this removes
+; that one by its own name when the app data goes (never on an update).
 !macro customUnInstall
   ${ifNot} ${isUpdated}
     StrCpy $R2 "0"

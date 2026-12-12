@@ -27,7 +27,7 @@ export function Connections({ focus, forStart, forVoice, onAccount, onContinue, 
   return <div className="connections" ref={box}>
     {features.points && <LivLivSection forStart={forStart} onContinue={onContinue} onDone={onDone} />}
     <Covered section="model" title="文字模型" hint="所有角色共用" covered={livliv.text} open={focus === 'model' && !!forStart}>
-      <ModelForm forStart={forStart} done={onDone} onContinue={onContinue} demoDone={onDone} onAccount={onAccount} onDesktop={onDesktop} noDemo />
+      <ModelForm forStart={forStart} done={onDone} onContinue={onContinue} demoDone={onDone} onAccount={onAccount} onDesktop={onDesktop} noDemo={!forStart} />
     </Covered>
     <Covered section="speech" title="声音与语音识别" hint="音色在角色卡里选" covered={livliv.voice} open={focus === 'speech' || !!forVoice}>
       {shareable && <label className="switch"><span>{tr('一个密钥用于全部')}</span>

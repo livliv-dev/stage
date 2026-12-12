@@ -1,12 +1,16 @@
 // The main window: the website itself, as in a browser.
-import { BrowserWindow } from 'electron'
+import { app, BrowserWindow, dialog } from 'electron'
 import { APP, APP_ORIGIN, DEV, NAME } from './config'
+import { crashReload } from './crashReload'
+import { leaveText } from './leaving'
 import { guard, webPreferences } from './security'
 import { openStage } from './stages'
 import { withChannel } from './urls'
 import type { CmdBody } from '#protocol/commands'
 
 let main: BrowserWindow | null = null
+/** a development run that Playwright drives (the desktop checks, over the debugging port) */
+const AUTOMATED = DEV && app.commandLine.hasSwitch('remote-debugging-port')
 export const mainContents = () => main && !main.isDestroyed() ? main.webContents : null
 export function deliverMain(cmd: CmdBody) { if (main && !main.isDestroyed()) main.webContents.send('livliv:command', cmd) }
 
@@ -36,6 +40,26 @@ export function openMain(): BrowserWindow {
   const home = withChannel(new URL('/', APP_ORIGIN)).toString()
   win.webContents.on('did-fail-load', (_e, code, _desc, url, isMain) => {
     if (isMain && code !== -3 && !url.startsWith('data:')) win.loadURL(offline(home))  // -3: aborted by a newer load
+  })
+  // the editor's renderer went by itself (a crash, out of memory, killed): reloaded once, not again within a minute
+  // (crashReload.ts)
+  if (stage) {
+    const reload = crashReload()
+    win.webContents.on('render-process-gone', (_e, { reason, exitCode }) => {
+      const again = reload(reason, Date.now())
+      console.error(`[editor] its page went (${reason}, exit code ${exitCode})${again ? ': reloading it' : reason === 'clean-exit' ? '' : ': not reloaded, it went again within a minute'}`)
+      if (again && !win.isDestroyed()) win.webContents.reload()
+    })
+  }
+  // the editor asks before it goes mid-recording, mid-video or live (its beforeunload, stage/src/leaving.ts). Electron
+  // would keep the window without a word: the question is the app's own (leaving.ts), and Leave lets the page go. A run
+  // that Playwright drives leaves without it, as Playwright's own browsers accept a beforeunload: a check that ends
+  // mid-recording or live would otherwise wait for an answer
+  if (stage) win.webContents.on('will-prevent-unload', (event) => {
+    if (AUTOMATED) { event.preventDefault(); return }
+    const t = leaveText(app.getLocale())
+    const choice = dialog.showMessageBoxSync(win, { type: 'question', message: t.message, detail: t.detail, buttons: [t.leave, t.stay], defaultId: 1, cancelId: 1, noLink: true })
+    if (choice === 0) event.preventDefault()
   })
   win.once('ready-to-show', () => win.show())
   win.on('closed', () => { if (main === win) main = null })

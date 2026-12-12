@@ -1,21 +1,34 @@
 // The one start: a goal and its options, run as one of today's sessions (shell/goals.ts says which, and
 // shell/startCalls.ts with which arguments).
 import { talk } from '../conversation'
-import { livlivNow, loadBrainConfig } from '../brain'
+import { brainReady, livlivNow, loadBrainConfig } from '../brain'
+import { demoFor } from '../demo'
 import { features } from '../core/platform'
 import { tr } from '../i18n'
 import { asrReady, activeSpeech, voiceRoute } from '../voiceApi'
 import { participants, store, type Goal } from '../scene'
 import { rec } from '../recording'
 import { setHandsFree } from '../ptt'
-import { startPlan, type StartOptions, type StartPlan, type StartStage } from './goals'
+import { needsModel, startPlan, type StartOptions, type StartPlan, type StartStage } from './goals'
 import { liveSetup } from './liveSetup'
 import { startCalls, type StartInput } from './startCalls'
 
-const stageNow = (): StartStage => ({ cast: participants(store.get()), hear: livlivNow().voice || asrReady(activeSpeech()), demo: loadBrainConfig().kind === 'demo' })
+const stageNow = (): StartStage => ({ cast: participants(store.get()), hear: livlivNow().voice || asrReady(activeSpeech()) })
 
 /** what the stage offers a start now */
 export const planNow = (goal: Goal, options: StartOptions): StartPlan => startPlan(goal, options, stageNow())
+
+/** the model the AI characters would think with now: one of your own, ready; or the demo, with lines for this cast */
+export function modelNow() {
+  const config = loadBrainConfig()
+  return { ready: config.kind !== 'demo' && brainReady(config), demoLines: config.kind === 'demo' && !!demoFor(participants(store.get())) }
+}
+
+/** a start that has to ask for a model first: its button says 设置模型, and it starts nothing until there is one */
+export const modelFirst = (goal: Goal, options: StartOptions) => needsModel(planNow(goal, options), modelNow())
+
+/** thrown by startGoal before it starts anything (a recording above all) when there is no model to start with */
+export class NeedsModel extends Error {}
 
 /** what a start would be given now */
 export function startInput(goal: Goal, options: StartOptions, firstLine = ''): StartInput {
@@ -28,6 +41,7 @@ export function startInput(goal: Goal, options: StartOptions, firstLine = ''): S
 export async function startGoal(goal: Goal, options: StartOptions, firstLine = '') {
   const calls = startCalls(startInput(goal, options, firstLine))
   if ('blocked' in calls) throw new Error(tr(calls.blocked, ...(calls.args ?? [])))
+  if (modelFirst(goal, options)) throw new NeedsModel(tr('设置模型'))
   if (calls.record) await rec.start(calls.record)
   const call = calls.call
   if (call?.kind === 'conversation') talk.start()

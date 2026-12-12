@@ -124,7 +124,6 @@ try {
   }
 
   // livliv.ai's text: AIRI, streamed; each reply voiced by livliv.ai as one line
-  assert.match(await tag('引擎').innerText(), /AIRI/, 'the status line says AIRI for the chat')
   asked.length = 0; said.length = 0
   assert.equal(await chat(), 'airi', 'the chat runs on AIRI with livliv.ai\'s text')
   assert.equal(core.length, 1, 'AIRI\'s core loaded for the first AIRI turn, once')
@@ -193,9 +192,9 @@ try {
   // AI 直播: the standard engine, said so; its 直播间 card (from the status line, while it runs, and once it has
   // stopped) offers no window or game
   await page.evaluate(() => window.__stage.store.setTalk({ goal: 'live', audience: 'live' }))
-  assert.match(await tag('引擎').innerText(), /标准（网页版）/, 'AI 直播: 标准（网页版）')
   await page.locator('.console .start-button').click()
   await page.waitForFunction(() => { const c = window.__stage.conversation(); return c.running && c.mode === 'live' })
+  assert.notEqual(await page.evaluate(() => window.__stage.conversation().engine), 'airi', 'AI 直播 on the web: the standard engine')
   await tag('直播间').click()
   const room = page.locator('.live-settings')
   await room.waitFor()

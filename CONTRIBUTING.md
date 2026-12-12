@@ -37,4 +37,4 @@ Their files change only on purpose: `-- --update` writes them anew, and the diff
 ## What we can't take
 
 - Changes to the featured characters in `stage/public/characters/`, or new ones. See their [licence](stage/public/characters/LICENSE.md) and [credits](stage/public/characters/CREDITS.md).
-- Code or assets that can't be released under the Apache License 2.0, including anything that needs a vendor's licence (for example the Live2D Cubism SDK).
+- Code or assets that can't be released under the Apache License 2.0, including anything that needs a vendor's proprietary SDK.

@@ -67,9 +67,15 @@ try {
   report.formats = []
   for (let i = 0; i < 3; i++) {
     await page.getByLabel('跟随角色', { exact: true }).selectOption('c' + i)
-    await page.getByLabel('跟随部位', { exact: true }).selectOption('body')
-    await pose(i, { angleX: 20, angleZ: 20, bodyZ: 8 }, { x: .05, s: 1.15 })
-    const r = await geometry(); assert.ok(Object.values(r.parent).filter((v) => typeof v === 'number').every(Number.isFinite)); assert.equal(r.hidden, false); report.formats.push(i)
+    // a hat on the top of the head and glasses on the eyes (the player's own anchors), then the body: on a PNG, a LivLiv
+    // and a VRM character alike
+    for (const part of ['crown', 'eyes', 'body']) {
+      await page.getByLabel('跟随部位', { exact: true }).selectOption(part)
+      assert.equal(await page.evaluate(() => window.__stage.store.get().items.find((i) => i.id === 'hat').attachment?.part), part, `c${i} follows its ${part}`)
+      await pose(i, { angleX: 20, angleZ: 20, bodyZ: 8 }, { x: .05, s: 1.15 })
+      const r = await geometry(); assert.ok(Object.values(r.parent).filter((v) => typeof v === 'number').every(Number.isFinite)); assert.equal(r.hidden, false)
+    }
+    report.formats.push(i)
   }
   // Back-to-front drawing uses the same attachment; hiding the parent also hides its prop.
   await page.evaluate(() => { const s = window.__stage.store, items = s.get().items; s.set({ items: [items.find((i) => i.id === 'hat'), ...items.filter((i) => i.id !== 'hat')] }); s.patch('c2', { hidden: true }) })

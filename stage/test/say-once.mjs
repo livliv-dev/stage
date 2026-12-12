@@ -59,8 +59,11 @@ try {
   await page.evaluate(async () => { const b = await import('/src/brain.ts'); b.saveBrainConfig({ kind: 'openai', provider: 'custom', base: location.origin + '/fixture-ai', key: 'test-only', model: 'fixture-model' }); b.setLivLiv({ voice: true }) })
   await voices('livliv')
   said.length = 0
+  // each clip goes to the player with its sentence, for the mouth to follow the syllables (LivLiv Player 0.7)
+  await page.evaluate(() => { window.__clipText = []; for (const a of window.__stage.actors.values()) { const say = a.voice.say.bind(a.voice); a.voice.say = (clip, options) => { window.__clipText.push(options?.text ?? null); say(clip, options) } } })
   await chat()
   const livliv = await aiLines()
+  assert.deepEqual(await page.evaluate(() => window.__clipText), livliv, 'each clip handed to the player with its sentence')
   assert.ok(livliv.length >= 2, 'the character spoke twice: ' + JSON.stringify(livliv))
   assert.deepEqual(livliv.slice(0, 3), SENTENCES, 'said sentence by sentence')
   assert.equal(said.length, livliv.length, 'a /say a sentence: ' + JSON.stringify(said))

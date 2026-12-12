@@ -14,6 +14,9 @@ import type { RealtimeSocketEvent } from './realtime'
 export type Binding = { accelerator: string; do: string }
 /** a global hotkey and whether the system took it (`why` when it didn't) */
 export type Shortcut = Binding & { ok: boolean; why?: string }
+/** a newer release of the app than the one running, as the day's check on GitHub found it (desktop/src/updates.ts):
+ *  check is the switch in Settings → General; newer is null when there is none, its note was closed or the switch is off */
+export type UpdateNote = { check: boolean; newer: { version: string; url: string } | null }
 /** who is asking: the shell's version, the system, a stage window or the main one, and whether it is the Stage editor */
 export type DesktopInfo = { api: 1; version: string; platform: string; role: 'main' | 'stage'; stageEditor: boolean }
 
@@ -60,6 +63,8 @@ export type DesktopApi = DesktopInfo & {
     onEvent(callback: (id: string, event: RealtimeSocketEvent) => void): () => void
   }
   onMotion?(callback: (event: MotionEvent) => void): () => void
+  /** a newer release on GitHub, checked at most once a day; null in a development run, which never checks */
+  updates?: { get(): Promise<UpdateNote | null>; set(check: boolean): Promise<UpdateNote | null>; dismiss(version: string): Promise<UpdateNote | null> }
   // ------------------------------------------------ every page
   /** the modules that are on: 'stage-window', 'global-hotkeys', 'local-commands'... */
   capabilities(): Promise<string[]>

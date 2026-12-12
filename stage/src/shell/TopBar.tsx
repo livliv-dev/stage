@@ -9,7 +9,9 @@ import { playDemo } from '../brain'
 import { talk } from '../conversation'
 import { store, useScene } from '../scene'
 import { cancel as pttCancel } from '../ptt'
-import { TEMPLATES, type TemplateId } from '../templates'
+import { OTHER_TEMPLATES, TEMPLATES, type TemplateId } from '../templates'
+import { GOALS } from './goals'
+import type { Goal } from '../scene'
 import { downloadProject, openProject, projectFile } from '../project'
 import { ScenesMenu } from '../ScenesMenu'
 import { tr } from '../i18n'
@@ -21,7 +23,7 @@ import { useNarrow } from './hooks'
 import { FriendState } from './Cast'
 import { RecordButton } from './RecordCard'
 
-export function TopBar({ onTemplate, onDesktop }: { onTemplate: (id: TemplateId) => void; onDesktop?: () => void }) {
+export function TopBar({ onTemplate, onGoal, onDesktop }: { onTemplate: (id: TemplateId) => void; onGoal: (goal: Goal) => void; onDesktop?: () => void }) {
   const { pop, castOpen } = useUi(), toggle = ui.toggle, say = ui.say
   const onStartPage = () => ui.setPop('start'), onCast = () => ui.set((now) => ({ castOpen: !now.castOpen }))
   const { scene, canUndo, canRedo } = useScene()
@@ -69,9 +71,10 @@ export function TopBar({ onTemplate, onDesktop }: { onTemplate: (id: TemplateId)
           <button className={pop === 'templates' ? 'on' : ''} onClick={() => toggle('templates')}><LayoutTemplate size={15} />{tr("模板")}<ChevronDown size={13} /></button>
           {pop === 'templates' && (
             <div className="card dropdown">
-              <button className="dropdown-start" onClick={() => { toggle(null); onStartPage() }}><b>{tr("选择目标（开始页）")}</b><span>{tr("切换出镜、开播、聊天或录视频")}</span></button>
+              {/* what the start page offers, by the same names: the goals, then the other templates */}
+              {GOALS.map((g) => <button key={g.id} className="item" onClick={() => { toggle(null); onGoal(g.id) }}><b>{tr(g.label)}</b><span>{tr(g.hint)}</span></button>)}
               <span className="sep" />
-              {TEMPLATES.map((t) => <button key={t.id} className="item" onClick={() => onTemplate(t.id)}><b>{tr(t.label ?? '')}</b><span>{tr(t.hint ?? '')}</span></button>)}
+              {TEMPLATES.filter((t) => OTHER_TEMPLATES.includes(t.id)).map((t) => <button key={t.id} className="item" onClick={() => onTemplate(t.id)}><b>{tr(t.label ?? '')}</b><span>{tr(t.hint ?? '')}</span></button>)}
             </div>
           )}
         </div>

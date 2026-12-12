@@ -10,6 +10,7 @@ import { participants, store, type Goal } from '../scene'
 import { GOALS } from './goals'
 import { readiness, type Check, type CheckId } from './checks'
 import { useChecks } from './useChecks'
+import { useStartLabel } from './StartBar'
 
 /** where an item is set: the connections page, the character card (who plays it, or its voice), the start options, the
  *  直播间 card (a game, in the desktop app), the general settings; 实时通话 once set up opens its own card, where the call
@@ -29,8 +30,8 @@ function focusIdFor(reason?: string): CheckId | null {
   return null
 }
 
-export function Checklist({ goal, partner, startLabel, blocked, onStart, onFix, onClose }: { goal: Goal; partner: boolean; startLabel: string | null; blocked?: string; onStart: () => void; onFix: (fix: Fix) => void; onClose: () => void }) {
-  const checks = useChecks(goal, partner), { ready, of } = readiness(checks), conv = useConversation()
+export function Checklist({ goal, partner, blocked, onStart, onFix, onClose }: { goal: Goal; partner: boolean; blocked?: string; onStart: () => void; onFix: (fix: Fix) => void; onClose: () => void }) {
+  const checks = useChecks(goal, partner), { ready, of } = readiness(checks), conv = useConversation(), startLabel = useStartLabel(goal, partner)
   // livliv.ai's text is tested by using it: a test would be a paid call
   const paidText = useBrainConfig().kind === 'livliv'
   const title = GOALS.find((g) => g.id === goal)!.label

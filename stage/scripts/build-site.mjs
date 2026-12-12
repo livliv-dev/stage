@@ -2,7 +2,7 @@
 // commit and checksum instead of building Stage on its server.
 //   node scripts/build-site.mjs [outDir]       default dist-site
 // Leaves out the face tracker's files (the site serves the same ones at /mediapipe/; checked by the site against
-// stage-build.json), adds og.jpg (the link preview: livliv.ai keeps the name LivLiv Stage, src/core/product.ts), and writes stage-build.json (commit, version, sha256 of every file)
+// stage-build.json), adds og.jpg (the link preview, brand/livliv-stage-social.jpg), and writes stage-build.json (commit, version, sha256 of every file)
 // and, beside the folder, livliv-stage-site-<commit>.tar.gz with its sha256.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'

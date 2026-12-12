@@ -14,22 +14,23 @@ class Socket {
 }
 Object.defineProperty(globalThis, 'WebSocket', { configurable: true, value: Socket })
 const { clean, connectTwitch, disconnect, chatState, blockUser, simulate, onAudienceMessage, onChat } = await import('../src/danmaku')
+const { tr } = await import('../src/i18n')
 test('links, bot commands and empty text are ignored; text truncates by Unicode characters', () => {
   for (const text of ['', ' !command', ' ！ＣＯＭＭＡＮＤ', 'https://example.org', 'www.example.org', 'example.com']) assert.equal(clean(text), null)
   assert.equal(clean(' hello\n  world '), 'hello world')
   assert.equal([...clean('😀'.repeat(100))!].length, 80)
 })
-test('failed Twitch connections retry 2/4/8 seconds, then stop; manual disconnect cancels a pending retry', (t) => {
+test('failed Twitch connections retry after 2, 4, 8 … seconds, at most a minute apart, and never give up; manual disconnect cancels a pending retry', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   connectTwitch('https://twitch.tv/test_channel')
   assert.equal(chatState().channel, 'test_channel')
-  for (const delay of [2000, 4000, 8000]) {
+  for (const delay of [2000, 4000, 8000, 16000, 32000, 60000, 60000, 60000]) {
     Socket.all.at(-1)!.close()
+    assert.deepEqual([chatState().status, chatState().error], ['connecting', tr('连接中断，') + delay / 1000 + tr(' 秒后重试')])
     const count = Socket.all.length
     t.mock.timers.tick(delay - 1); assert.equal(Socket.all.length, count)
     t.mock.timers.tick(1); assert.equal(Socket.all.length, count + 1)
   }
-  Socket.all.at(-1)!.close(); assert.equal(chatState().status, 'error')
   connectTwitch('another'); Socket.all.at(-1)!.close(); disconnect()
   const count = Socket.all.length; t.mock.timers.tick(30_000)
   assert.equal(Socket.all.length, count); assert.equal(chatState().status, 'off')
@@ -65,4 +66,21 @@ test('commands reach actions once per IRC id, while AI keeps its text and comman
   blockUser('Viewer'); simulate('Viewer', '!hi'); assert.equal(actions.length, 4)
   blockUser('Viewer'); simulate('Viewer', 'https://example.org'); assert.equal(actions.length, 4)
   off(); offAi(); disconnect()
+})
+
+test('a network drop of 15–20 s: Twitch keeps trying until the network is back, then joins again', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  for (const seconds of [15, 20]) {
+    connectTwitch('blip'); Socket.all.at(-1)!.message(':me!me JOIN #blip'); assert.equal(chatState().status, 'on')
+    // the drop: the connection closes, and every one tried while the network is down fails at once
+    let seen = Socket.all.length
+    Socket.all.at(-1)!.close()
+    for (let s = 1; s <= 120; s++) {
+      t.mock.timers.tick(1000)
+      for (const socket of Socket.all.slice(seen)) { if (s < seconds) socket.close(); else socket.message(':me!me JOIN #blip') }
+      seen = Socket.all.length
+    }
+    assert.equal(chatState().status, 'on', `back on after a ${seconds} s drop`)
+    disconnect()
+  }
 })

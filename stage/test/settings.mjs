@@ -73,9 +73,9 @@ try {
   await page.waitForFunction(() => window.__stage.actors.size === 1 && [...window.__stage.actors.values()].every(actor => actor.status === 'ready'))
 
   // No provider configured: the user chooses a model before being asked to sign in. The goal is 和角色聊天; its start
-  // opens Settings → 连接 at the text model, below livliv.ai's switch (off: signed out).
+  // says 设置模型 and opens Settings → 连接 at the text model, below livliv.ai's switch (off: signed out).
   const startChat = page.locator('.console .start-button')
-  assert.equal((await startChat.innerText()).trim(), '开始聊天')
+  assert.equal((await startChat.innerText()).trim(), '设置模型')
   await startChat.click()
   const settings = page.locator('.settings'), model = settings.locator('.connections [data-section="model"]')
   await model.waitFor()

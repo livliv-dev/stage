@@ -7,7 +7,7 @@ import { tr } from '../i18n'
 import { features } from '../core/platform'
 import { signInUrl } from '../host'
 import { useAccount } from '../livliv'
-import { TEMPLATES, type TemplateId } from '../templates'
+import { OTHER_TEMPLATES, TEMPLATES, type TemplateId } from '../templates'
 import type { Goal } from '../scene'
 import { GOALS } from './goals'
 import { beginDemo } from './demoStart'
@@ -17,7 +17,9 @@ const CAST = ['d03ft', 'k01', 'v04']
 
 export function StartPage({ onGoal, onTemplate, onAdd, onClose }: { onGoal: (goal: Goal, partner: boolean) => void; onTemplate: (id: TemplateId) => void; onAdd: () => void; onClose?: () => void }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), account = useAccount()
-  const demo = async () => { setBusy(true); setError(''); try { await beginDemo(); onClose?.() } catch (e) { setError((e as Error).message) } finally { setBusy(false) } }
+  // the demo waits for its three to be drawn, and the button says how many are
+  const [loaded, setLoaded] = useState<[number, number] | null>(null)
+  const demo = async () => { setBusy(true); setError(''); try { await beginDemo(undefined, (n, of) => setLoaded([n, of])); onClose?.() } catch (e) { setError((e as Error).message) } finally { setBusy(false); setLoaded(null) } }
   const [big, small] = [GOALS.filter((g) => g.big), GOALS.filter((g) => !g.big)]
   return <div className={`start-page${onClose ? ' card' : ''}`} role="dialog" aria-label={tr('开始')} onPointerDown={(e) => e.stopPropagation()}>
     {onClose && <button className="icon close" aria-label={tr('关闭')} data-close="true" onClick={onClose}><X size={16} /></button>}
@@ -34,12 +36,12 @@ export function StartPage({ onGoal, onTemplate, onAdd, onClose }: { onGoal: (goa
     <button className="welcome-demo" disabled={busy} onClick={() => void demo()}>
       <span className="welcome-cast" aria-hidden="true">{CAST.map((id) => <img key={id} src={`${import.meta.env.BASE_URL}characters/${id}/avatar.webp`} alt="" />)}</span>
       <span className="welcome-demo-copy"><b>{tr('先看一段演示')}</b><span>{tr('Nana、Sena、Kai 三人聊天 · 免设置')}</span></span>
-      <span className="welcome-play">{busy ? <LoaderCircle size={16} className="spin" /> : <Play size={16} />}{tr('看演示')}</span>
+      <span className="welcome-play">{busy ? <LoaderCircle size={16} className="spin" /> : <Play size={16} />}{busy && loaded ? tr('载入角色 {0}/{1}', loaded[0], loaded[1]) : tr('看演示')}</span>
     </button>
     {error && <p className="hint error" role="alert">{error}</p>}
     <div className="start-secondary">
       <span>{tr('其他模板')}</span>
-      {TEMPLATES.filter((t) => ['duo', 'trio', 'cohost', 'blank'].includes(t.id)).map((t) => <button key={t.id} className="link" title={tr(t.hint)} onClick={() => onTemplate(t.id)}>{tr(t.label)}</button>)}
+      {TEMPLATES.filter((t) => OTHER_TEMPLATES.includes(t.id)).map((t) => <button key={t.id} className="link" title={tr(t.hint)} onClick={() => onTemplate(t.id)}>{tr(t.label)}</button>)}
       <button className="link" onClick={onAdd}><UserPlus size={13} />{tr('自己放角色')}</button>
     </div>
     {features.host === 'site' && <div className="start-secondary site">

@@ -11,6 +11,8 @@ import { demoFor } from '../demo'
 import { actors } from '../actors'
 import { tr } from '../i18n'
 import { features } from '../core/platform'
+import { needsModel } from './goals'
+import { modelNow } from './start'
 
 /** minutes and seconds since `from` (performance.now), ticking */
 export function Clock({ from }: { from: number }) {
@@ -44,7 +46,7 @@ function Preview({ file }: { file: File }) {
 }
 
 /** what to record, then the video being made, then saving it */
-export function RecordCard({ onClose, onVoices }: { onClose: () => void; onVoices: () => void }) {
+export function RecordCard({ onClose, onVoices, onModel }: { onClose: () => void; onVoices: () => void; onModel: () => void }) {
   const r = useRecording(), { scene } = useScene(), conv = useConversation(), speech = useActiveSpeech(), brain = useBrainConfig()
   useAccount()  // what can be heard changes with the account (and, on livliv.ai, how long a take may run)
   const most = takeLimit()
@@ -55,6 +57,10 @@ export function RecordCard({ onClose, onVoices }: { onClose: () => void; onVoice
   const heard = (c: (typeof voiced)[number]) => { const v = voiceRoute(c, speech); return !!actors.get(c.id)?.liveAudio || demo || v === 'api' || v === 'livliv' }
   // no character's voice can be recorded (system speech can't): the button says so, the chips lead to the voices
   const silent = voiced.length > 0 && !voiced.some(heard)
+  const talks = withTalk && !conv.running && voiced.some((c) => c.lines === 'ai')
+  // the characters would start talking with no model to think with: the model first, then the recording (a card
+  // never opens over a recording that is going on)
+  const modelFirst = talks && needsModel({ session: 'conversation', record: true, handsFree: false }, modelNow())
   return (
     <div className="card popover record" onPointerDown={(e) => e.stopPropagation()}>
       <header><span className="title">{tr("录制")}</span><button className="icon" data-close="true" aria-label={tr("关闭")} onClick={onClose}><X size={16} /></button></header>
@@ -75,7 +81,9 @@ export function RecordCard({ onClose, onVoices }: { onClose: () => void; onVoice
         {voiced.some((c) => c.lines === 'ai') && <label className="switch"><span>{tr("同时开始对话")}</span><input type="checkbox" checked={withTalk && !conv.running} disabled={conv.running} onChange={(e) => setWithTalk(e.target.checked)} /><i /></label>}
         <label className="switch" title={tr("建议戴耳机")}><span>{tr("录进麦克风")}</span><input type="checkbox" checked={mic} onChange={(e) => setMic(e.target.checked)} /><i /></label>
         <div className="row end">
-          <button className="primary" disabled={r.phase === 'starting'} onClick={() => { void rec.start({ mic, talk: withTalk && !conv.running && voiced.some((c) => c.lines === 'ai') }); onClose() }}><i className="rec-dot" />{silent ? tr("录无声视频") : tr("开始录制")}</button>
+          {modelFirst
+            ? <button className="primary" onClick={onModel}>{tr('设置模型')}</button>
+            : <button className="primary" disabled={r.phase === 'starting'} onClick={() => { void rec.start({ mic, talk: talks }); onClose() }}><i className="rec-dot" />{silent ? tr("录无声视频") : tr("开始录制")}</button>}
         </div>
       </>}
       {r.phase === 'recording' && <div className="row end recording">

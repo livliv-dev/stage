@@ -13,6 +13,8 @@
 //                                        (the Stage editor only; secrets.ts)
 //   voicebox.profiles() / speak(id, line, language) / transcribe(id, wav, language) / cancel(id)   Voicebox on this
 //                                        computer (the Stage editor only; results, never thrown: voicebox.ts)
+//   updates.get() / set(check) / dismiss(version)   a newer release on GitHub, checked at most once a day (the Stage
+//                                        editor only; null in a development run: updates.ts)
 // The page's side and this one share one description of all this, the protocol package's DesktopApi: what is given here
 // is checked against it. Types only, so this file still loads nothing but Electron.
 import type { MotionEvent, MotionSettings, MotionState } from '#protocol/tracking'
@@ -23,6 +25,7 @@ import type { AiriGameConfig, AiriGameConnection, AiriGameEvent, AiriGameMessage
 import type { ExternalSelection } from '#protocol/neuro'
 import type { VoiceboxProfile, VoiceboxResult } from '#protocol/voicebox'
 import type { DesktopApi, DesktopInfo } from '#protocol/bridge'
+import type { UpdateNote } from '#protocol/bridge'
 import type { CmdBody } from '#protocol/commands'
 import type { RealtimeSocketEvent } from '#protocol/realtime'
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
@@ -105,6 +108,11 @@ if (info) {
         const listener = (_event: IpcRendererEvent, value: MotionEvent) => callback(value)
         ipcRenderer.on('livliv:motion', listener)
         return () => { ipcRenderer.removeListener('livliv:motion', listener) }
+      },
+      updates: {
+        get: (): Promise<UpdateNote | null> => invoke('livliv:updates', 'get'),
+        set: (check: boolean): Promise<UpdateNote | null> => invoke('livliv:updates', 'set', check),
+        dismiss: (version: string): Promise<UpdateNote | null> => invoke('livliv:updates', 'dismiss', version),
       },
     } : {}),
     capabilities: () => invoke('livliv:capabilities'),

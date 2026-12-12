@@ -39,7 +39,7 @@ export async function liveOf(id: string): Promise<LiveSettings | undefined> {
   } catch { return undefined }
 }
 
-const persona = (c: { tagline?: string; tags?: string[] }) => [c.tagline, c.tags?.length ? tr("标签：{0}", c.tags.join('、')) : ''].filter(Boolean).join('；')
+const persona = (c: { tagline?: string; tags?: string[] }) => [c.tagline, c.tags?.length ? tr("标签：{0}", c.tags.join(tr('、'))) : ''].filter(Boolean).join(' · ')
 
 const FEATURED: Record<string, number> = { d03ft: 0, k01: 1, v04: 2 }
 /** Featured characters first; keep the rest of the bundled library available. */

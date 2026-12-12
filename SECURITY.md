@@ -11,4 +11,4 @@ messages; requests to the desktop app's local control API and UDP inputs; and pa
 
 Problems in character rendering or in model files themselves belong to [LivLiv Player](https://github.com/livliv-dev/player/blob/main/SECURITY.md).
 
-Supported: the main branch until there are releases, then the latest release.
+Supported: the latest release.

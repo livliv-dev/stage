@@ -49,6 +49,13 @@ export const YOUS: readonly { id: You; label: string; hint: string }[] = [
   { id: 'camera', label: '我也上镜', hint: '你的角色跟着摄像头动，你说话' },
 ]
 
+/** whether a start asks for a model before anything begins (no recording, no session): a chat and a 直播间 think with
+ *  a model of your own; the characters among themselves can play the demo where it has lines for this cast */
+export function needsModel(plan: StartPlan, model: { ready: boolean; demoLines: boolean }): boolean {
+  if ('blocked' in plan) return false
+  return !model.ready && !(plan.session === 'conversation' && model.demoLines)
+}
+
 /** what a way of taking part does in this start: 不参与 depends on who watches and how many AI characters there are */
 export function youHint(you: You, audience: Audience, ai: number): string {
   if (you !== 'none') return YOUS.find((y) => y.id === you)!.hint
@@ -56,9 +63,8 @@ export function youHint(you: You, audience: Audience, ai: number): string {
   return ai >= 2 ? '角色之间聊' : '角色会一个人说下去'
 }
 
-/** what the stage offers a start: its characters (who plays each), whether speech recognition works, whether the AI
- *  characters think with the demo */
-export type StartStage = { cast: readonly Pick<CharacterItem, 'id' | 'lines' | 'remote' | 'hidden'>[]; hear: boolean; demo: boolean }
+/** what the stage offers a start: its characters (who plays each), whether speech recognition works */
+export type StartStage = { cast: readonly Pick<CharacterItem, 'id' | 'lines' | 'remote' | 'hidden'>[]; hear: boolean }
 /** what a start runs: today's session, recording or hands-free with it; or why it can't */
 export type StartPlan = { session: 'conversation' | 'chat' | 'live'; record: boolean; handsFree: boolean } | { blocked: string }
 
@@ -67,7 +73,6 @@ export function startPlan(goal: Goal, options: StartOptions, stage: StartStage):
   if (!ai.length) return { blocked: '舞台上还没有 AI 角色' }
   if ((options.you === 'hold' || options.you === 'handsfree') && !stage.hear) return { blocked: '按住说和免按键需要语音识别' }
   if (options.you === 'camera' && !mine.length) return { blocked: '我也上镜需要一个「我来演」的角色' }
-  if (options.audience === 'live' && stage.demo) return { blocked: '直播间需要接上模型' }
   const record = goal === 'video'
   if (options.audience === 'live') return { session: 'live', record, handsFree: options.you === 'handsfree' }
   if (options.you === 'none') return { session: 'conversation', record, handsFree: false }

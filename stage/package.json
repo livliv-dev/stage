@@ -1,7 +1,7 @@
 {
   "name": "livliv-stage",
-  "productName": "VTuber Stage",
-  "version": "1.0.0-preview.2",
+  "productName": "LivLiv Stage",
+  "version": "1.0.0",
   "private": true,
   "license": "Apache-2.0",
   "homepage": "https://github.com/livliv-dev/vtuber-stage",
@@ -50,6 +50,7 @@
     "test:airi-web": "node test/airi-web.mjs",
     "test:livliv-free": "node test/livliv-free.mjs",
     "test:start": "node test/start.mjs",
+    "test:no-model": "node test/no-model.mjs",
     "test:privacy": "node test/privacy.mjs",
     "test:traces": "node test/traces.mjs",
     "test:prompts": "node test/prompts.mjs",
@@ -63,7 +64,7 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.0",
-    "@livliv-dev/player": "0.6.2",
+    "@livliv-dev/player": "0.7.2",
     "@mediapipe/tasks-vision": "1.1.1",
     "@pixiv/three-vrm": "3.5.5",
     "fflate": "0.8.3",

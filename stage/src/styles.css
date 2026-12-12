@@ -139,7 +139,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent-soft); outli
 /* ---------------------------------------------------------------- left: add */
 .rail { position: absolute; left: 12px; top: 64px; z-index: var(--z-panel); width: 196px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 6px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
-.rail .tool { flex-direction: column; gap: 2px; border: 0; border-radius: 10px; padding: 9px 2px; width: auto; font-size: 12px; line-height: 16px; color: var(--fg-2); background: none; }
+.rail .tool { flex-direction: column; gap: 2px; border: 0; border-radius: 10px; padding: 9px 0; width: auto; font-size: 12px; line-height: 16px; color: var(--fg-2); background: none; }
 .rail .tool:hover:not(:disabled) { color: var(--fg); }
 .rail .tool.on { background: var(--accent-soft); color: var(--accent); }
 
@@ -392,6 +392,7 @@ a.get:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* 设置: a dialog in the middle over a dim stage (it is a place of its own, not a card by a button) */
 .scrim { position: fixed; inset: 0; background: rgb(20 18 15 / .28); z-index: var(--z-menu); }
 .popover.settings { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 520px; max-width:calc(100vw - 32px); max-height: min(780px, calc(100vh - 64px)); overflow-y: auto; z-index: calc(var(--z-menu) + 1); }
+.popover.settings-loading { left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10px; padding: 18px 22px; font-size: 14px; color: var(--fg-2); }
 .popover.settings section { margin-top: 14px; }
 .popover.settings section + section { border-top: 1px solid var(--line); padding-top: 14px; }
 .popover.settings h3 { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
@@ -434,6 +435,12 @@ button.rec.live .rec-dot { background: #fff; animation: blink 1.2s ease-in-out i
 .crowd-notice p { margin: 0; display: flex; gap: 8px; max-width: 640px; padding: 8px 14px; background: var(--panel); border: 1px solid var(--line);
   border-radius: 12px; box-shadow: var(--shadow); font-size: 13px; line-height: 20px; color: var(--fg); pointer-events: auto; }
 .crowd-notice svg { flex: none; margin-top: 3px; color: var(--error); }
+/* a newer release of the desktop app (shell/UpdateNote.tsx): small, at the top of the stage beside the right panel */
+.update-note { position: absolute; top: 64px; display: flex; align-items: center; gap: 8px; max-width: 440px; padding: 4px 4px 4px 12px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); font-size: 13px; line-height: 20px; color: var(--fg); z-index: var(--z-panel); }
+.update-note > svg { flex: none; color: var(--accent); }
+.update-note a { color: var(--accent); text-decoration: none; white-space: nowrap; }
+.update-note a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .toast { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); background: var(--fg); color: #fff; border-radius: 10px; padding: 8px 14px;
   font-size: 13px; z-index: var(--z-toast); box-shadow: var(--shadow); }
 .help dl { margin: 0; }

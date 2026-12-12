@@ -71,8 +71,7 @@ try {
     out['realtime-japanese-bare-card'] = await realtime({ topic: '', language: 'ja', depth: 'casual', scope: 'private' }, card('Mio'))
     return out
   })
-  // livliv.ai's build (VITE_STAGE_HOST=livliv) keeps the name LivLiv Stage: a character there is told it is in LivLiv
-  // Stage, everywhere else in VTuber Stage (the cases above)
+  // livliv.ai's build (VITE_STAGE_HOST=livliv): a character there is told it is in LivLiv Stage too, as in the cases above
   const sitePort = await freePort(); siteServer = await startVite({ port: sitePort, args: ['--configLoader', 'native'], env: { VITE_STAGE_HOST: 'livliv' } })
   const sitePage = await context.newPage(); sitePage.setDefaultTimeout(testTimeout(20000))
   await sitePage.goto(`http://127.0.0.1:${sitePort}`, { waitUntil: 'networkidle' })

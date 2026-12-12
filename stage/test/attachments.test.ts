@@ -30,5 +30,7 @@ test('binding, moving and unbinding preserve world geometry under posed scale, r
 test('saved attachments validate their reference frame without accepting broken scale or targets', () => {
   const value = { of: 'avatar', part: 'head', width: 200, mirror: false, anchor: { x: .5, y: .2, rotation: 0, scale: .3 } }
   assert.deepEqual(readAttachment(value), value)
+  // glasses on the eyes, a hat on the top of the head (Player 0.7's anchors)
+  for (const part of ['eyes', 'crown', 'body']) assert.deepEqual(readAttachment({ ...value, part }), { ...value, part })
   for (const bad of [null, { ...value, width: 0 }, { ...value, part: 'hand' }, { ...value, anchor: { ...value.anchor, scale: 0 } }, { ...value, anchor: { ...value.anchor, x: NaN } }]) assert.equal(readAttachment(bad), null)
 })

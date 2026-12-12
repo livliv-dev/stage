@@ -83,7 +83,7 @@ export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false }: {
           <span>{scene.width} × {scene.height}</span>
           <span className="zoom">
             <button className="icon" title={tr("缩小")} onClick={() => setZoom(ZOOMS.filter((z) => z < s - 0.001).at(-1) ?? ZOOMS[0])}><Minus size={13} /></button>
-            <button className="pct" title="100%（⇧0）" onClick={() => setZoom(1)}>{Math.round(s * 100)}%</button>
+            <button className="pct" title="100% (⇧0)" onClick={() => setZoom(1)}>{Math.round(s * 100)}%</button>
             <button className="icon" title={tr("放大")} onClick={() => setZoom(ZOOMS.find((z) => z > s + 0.001) ?? ZOOMS.at(-1)!)}><Plus size={13} /></button>
             <button className={`fit${zoom === 'fit' ? ' on' : ''}`} title={tr("适应窗口（⇧1）")} onClick={() => setZoom('fit')}>{tr("适应")}</button>
           </span>

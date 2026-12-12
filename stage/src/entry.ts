@@ -57,7 +57,7 @@ export async function openLinked(id: string, as: LinkedAs | null = null): Promis
   }
   const c = newCharacter(store.get(), pick.name, pick.model, pick.persona, undefined, pick.card)
   Object.assign(c, modes)
-  store.add(c, bubbleFor(c))
+  store.addCharacter(c, bubbleFor(c))
   store.select(c.id)
   return { note: tr("{0} 上台了", pick.name), character: c.id }
 }

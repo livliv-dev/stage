@@ -28,9 +28,11 @@ export type UiState = {
   castOpen: boolean
   /** said for a moment at the bottom of the window */
   note: string
+  /** the scene chosen as 空白舞台: empty on purpose, so the start page stays away until it is asked for */
+  blankScene: string | null
 }
 
-let state: UiState = { pop: null, back: null, detourBack: null, settingsTab: 'general', settingsModel: 'chat', forStart: false, voiceSetup: undefined, log: false, logView: 'history', castOpen: false, note: '' }
+let state: UiState = { pop: null, back: null, detourBack: null, settingsTab: 'general', settingsModel: 'chat', forStart: false, voiceSetup: undefined, log: false, logView: 'history', castOpen: false, note: '', blankScene: null }
 const listeners = new Set<() => void>()
 
 /** one change, told once. A card other than settings takes the settings' way back and voice with it; a card other than

@@ -478,7 +478,7 @@ export class Actor {
       onStart?.()
     }
     this.systemVoice = !take.clip && take.aloud
-    const u = take.clip ? this.play(take.clip, beginReactions) : take.aloud && this.volume > 0 ? say(take.text, this.item.voice, this.volume) : quiet(take.text, take.mute)
+    const u = take.clip ? this.play(take.clip, take.text, beginReactions) : take.aloud && this.volume > 0 ? say(take.text, this.item.voice, this.volume) : quiet(take.text, take.mute)
     if (!take.clip) beginReactions()
     this.utter = u; changed()
     const cancel = () => { if (this.utter === u) this.silence() }
@@ -491,7 +491,7 @@ export class Actor {
     }
   }
 
-  private play(clip: Clip, onStart?: () => void): Utterance {
+  private play(clip: Clip, text: string, onStart?: () => void): Utterance {
     const heard: Heard = { who: this.item.id, blob: clip.blob, start: 0, stop: null, gain: [] }
     this.heard = heard
     if (clip.live) { heard.ready = clip.live.whole.then((b) => { heard.blob = b }); void heard.ready.catch(() => {}) }
@@ -500,6 +500,10 @@ export class Actor {
     const over = () => { if (this.heard === heard) this.heard = null; resolve() }
     this.voice.volume = this.volume
     this.voice.say(clip.live ? clip.live.open() : clip.blob, {
+      // the line: on a Chinese line the mouth makes each syllable's vowel and shuts before b, p, m and f where the text fits
+      // the sound (other languages, and text that doesn't fit, follow the sound). A stage talking Japanese says so, or a
+      // line of kanji alone would be read as Chinese
+      text, ...(store.get().talk.language === 'ja' ? { lang: 'ja' } : {}),
       onStart: () => { if (heard.stop !== null || this.disposed) return; heard.start = performance.now(); heard.gain.push({ at: heard.start, value: this.volume }); onStart?.(); heardTaps.forEach((f) => f(heard)) },
       onEnd: over,
       onFail: () => { if (heard.stop === null) { this.voiceError = tr("声音播放失败，请检查声音设置"); changed(); reject(new Error(this.voiceError)) } over() },

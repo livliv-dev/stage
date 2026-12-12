@@ -1,4 +1,5 @@
 import { tr } from './i18n'
+import { arrange, crowded } from './arrange'
 // The scene: one canvas (the stage) and what is on it. Every item has a place on the stage (stage pixels, top left
 // origin). A character has two separate choices: what moves it (its driver: by itself, a face, the microphone, the
 // mouse) and who gives it its lines (AI, you, or nobody). Kept in a small store the components read with useScene(),
@@ -390,6 +391,13 @@ export const store = {
     scene = scenes.find((s) => s.id === scene.id)!; emit()
   },
   setTalk(p: Partial<Talk>) { remember(`talk:${Object.keys(p).join()}`); scene = { ...scene, talk: { ...scene.talk, ...p } }; emit() },
+  /** a new character (and its bubble) where there is room; with none left on the stage, everyone is spread out again
+   *  with it (arrange), in the same undo step */
+  addCharacter(c: CharacterItem, ...more: Item[]) {
+    remember(`add:${c.id}`)
+    const next = { ...scene, items: [...scene.items, c, ...more] }
+    scene = { ...next, items: crowded(next, c) ? arrange(next) : next.items }; selected = c.id; emit()
+  },
   add(...items: Item[]) {
     remember(`add:${items[0]?.id}`)
     scene = { ...scene, items: [...scene.items, ...items] }; selected = items[0]?.id ?? selected; emit()
@@ -512,6 +520,8 @@ export const participants = (s: Scene) => s.items.filter((i): i is CharacterItem
 export const characters = (s: Scene) => participants(s).filter((i) => !i.hidden)
 
 /** a new character, sized to the stage: about three quarters of its height, standing on its bottom edge */
+export { arrange }
+
 export function newCharacter(s: Scene, name: string, model: ModelRef, persona = '', at?: number, card?: Card): CharacterItem {
   const h = Math.round(s.height * 0.78), w = Math.round(h * 2 / 3)
   const n = characters(s).length
@@ -546,31 +556,6 @@ export function reshape(items: Item[], ow: number, oh: number, nw: number, nh: n
     const w = Math.round(i.w * k), h = Math.round(i.h * k)
     const cx = nw / 2 + (i.x + i.w / 2 - ow / 2) * k, bottom = nh - (oh - (i.y + i.h)) * k
     return { ...i, w, h, x: Math.round(cx - w / 2), y: Math.round(bottom - h), ...(i.kind === 'subtitle' || i.kind === 'text' ? { size: Math.max(14, Math.round(i.size * Math.max(k, 0.75))) } : {}) }
-  })
-}
-
-/** the characters spread across the stage for its shape, left to right as they were, standing on the bottom edge, and
- *  each one's own subtitles over its head. Landscape: 78 % of the height for one or two, 72 % for three, 62 % for
- *  more; portrait: as tall as fits across (overlapping a little, more from three on, so they stay large), at most 55 %
- *  of the height. Bubbles are no wider than the space between characters, so they don't cover each other */
-export function arrange(s: Scene): Item[] {
-  const cs = characters(s).sort((a, b) => (a.x + a.w / 2) - (b.x + b.w / 2)), n = cs.length
-  if (!n) return s.items
-  const W = s.width, H = s.height, portrait = H > W
-  const h = Math.round(portrait ? Math.min(H * 0.55, (W * (n >= 3 ? 1.5 : 1.15) / n) * 1.5) : H * (n <= 2 ? 0.78 : n === 3 ? 0.72 : 0.62))
-  const step = W * (portrait ? 0.9 : 0.8) / n
-  const placed = new Map<string, CharacterItem>()
-  cs.forEach((c, i) => {
-    const w = Math.round(h * c.w / c.h), cx = W / 2 + (i - (n - 1) / 2) * step
-    placed.set(c.id, { ...c, w, h, x: Math.round(cx - w / 2), y: H - h })
-  })
-  const size = Math.max(24, Math.min(48, Math.round(34 * h / (1080 * 0.78))))
-  return s.items.map((i) => {
-    if (i.kind === 'character') return placed.get(i.id) ?? i
-    const c = i.kind === 'subtitle' ? placed.get(i.of) : undefined
-    if (!c || i.kind !== 'subtitle') return i
-    const bw = Math.round(Math.min(c.w * 1.1, n > 1 ? step * 0.98 : W, W * 0.9)), bh = Math.round(c.h * 0.2)
-    return { ...i, w: bw, h: bh, size, x: Math.round(Math.min(Math.max(0, c.x + (c.w - bw) / 2), W - bw)), y: Math.round(Math.max(H * 0.05, c.y - bh * 0.4)) }
   })
 }
 

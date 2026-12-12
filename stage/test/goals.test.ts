@@ -1,7 +1,7 @@
 // The start's rules: which session a goal and its options run, what a stage's goal is, and each goal's checklist.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { goalOf, goalOptions, optionsOf, startLabel, startPlan, youHint, type StartStage } from '../src/shell/goals'
+import { goalOf, goalOptions, needsModel, optionsOf, startLabel, startPlan, youHint, type StartStage } from '../src/shell/goals'
 import { checklist, readiness, type CheckContext } from '../src/shell/checks'
 import type { EngineChoice } from '../src/brains/select'
 
@@ -9,7 +9,7 @@ const ai = { id: 'nana', lines: 'ai', remote: false, hidden: false } as const
 const kai = { id: 'kai', lines: 'ai', remote: false, hidden: false } as const
 const me = { id: 'me', lines: 'me', remote: false, hidden: false } as const
 const friend = { id: 'friend', lines: 'ai', remote: { person: 'x' }, hidden: false } as unknown as StartStage['cast'][number]
-const stage = (over: Partial<StartStage> = {}): StartStage => ({ cast: [ai], hear: true, demo: false, ...over })
+const stage = (over: Partial<StartStage> = {}): StartStage => ({ cast: [ai], hear: true, ...over })
 
 test('each combination runs one of the sessions there are, or says why not', () => {
   assert.deepEqual(startPlan('chat', { audience: 'me', you: 'type' }, stage()), { session: 'chat', record: false, handsFree: false })
@@ -21,8 +21,18 @@ test('each combination runs one of the sessions there are, or says why not', () 
   assert.deepEqual(startPlan('chat', { audience: 'me', you: 'type' }, stage({ cast: [me, friend] })), { blocked: '舞台上还没有 AI 角色' }, "a friend's character is not yours to start")
   assert.deepEqual(startPlan('chat', { audience: 'me', you: 'hold' }, stage({ hear: false })), { blocked: '按住说和免按键需要语音识别' })
   assert.deepEqual(startPlan('chat', { audience: 'me', you: 'camera' }, stage()), { blocked: '我也上镜需要一个「我来演」的角色' })
-  assert.deepEqual(startPlan('live', { audience: 'live', you: 'none' }, stage({ demo: true })), { blocked: '直播间需要接上模型' })
-  assert.deepEqual(startPlan('chat', { audience: 'me', you: 'none' }, stage({ demo: true })), { session: 'conversation', record: false, handsFree: false }, 'the demo plays for you alone')
+})
+
+test('a start with no model asks for one before anything begins; the demo plays where it has lines', () => {
+  const none = { ready: false, demoLines: false }, demo = { ready: false, demoLines: true }, own = { ready: true, demoLines: false }
+  const chat = startPlan('chat', { audience: 'me', you: 'type' }, stage()), among = startPlan('chat', { audience: 'me', you: 'none' }, stage({ cast: [ai, kai] }))
+  const live = startPlan('live', { audience: 'live', you: 'none' }, stage()), video = startPlan('video', { audience: 'me', you: 'none' }, stage({ cast: [ai, kai] }))
+  for (const plan of [chat, among, live, video]) { assert.equal(needsModel(plan, none), true); assert.equal(needsModel(plan, own), false) }
+  assert.equal(needsModel(among, demo), false, 'the demo plays for you alone')
+  assert.equal(needsModel(video, demo), false, 'and records')
+  assert.equal(needsModel(chat, demo), true, 'a chat needs a model of your own')
+  assert.equal(needsModel(live, demo), true, 'so does a 直播间')
+  assert.equal(needsModel(startPlan('chat', { audience: 'me', you: 'type' }, stage({ cast: [me] })), none), false, 'what blocks a start is said first')
 })
 
 test('the start button is named by the goal; 我来演 alone has none', () => {

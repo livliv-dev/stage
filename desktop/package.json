@@ -7,7 +7,7 @@
   "homepage": "https://github.com/livliv-dev/vtuber-stage",
   "repository": { "type": "git", "url": "git+https://github.com/livliv-dev/vtuber-stage.git", "directory": "desktop" },
   "bugs": "https://github.com/livliv-dev/vtuber-stage/issues",
-  "description": "LivLiv desktop shell: VTuber Stage, or the website with a transparent stage window, global hotkeys and a local command endpoint",
+  "description": "LivLiv desktop shell: LivLiv Stage, or the website with a transparent stage window, global hotkeys and a local command endpoint",
   "author": "LivLiv",
   "main": "dist/main.js",
   "imports": { "#protocol/*": "./dist/protocol/*.js" },
@@ -40,7 +40,7 @@
   "devDependencies": {
     "@electron/asar": "3.4.1",
     "@types/node": "24.10.15",
-    "electron": "45.2.1",
+    "electron": "45.7.0",
     "electron-builder": "26.18.0",
     "typescript": "6.0.3"
   },

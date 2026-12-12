@@ -5,15 +5,13 @@
 // (stageApp.ts). Global commands go to the editor; the site shell keeps its separate live windows, endpoint and tray.
 import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
-import { existsSync } from 'node:fs'
-import { app, BrowserWindow, dialog, globalShortcut, Menu, safeStorage, shell, type MenuItemConstructorOptions } from 'electron'
+import { app, BrowserWindow, globalShortcut, Menu, net, safeStorage, type MenuItemConstructorOptions } from 'electron'
 import { parseDo } from '#protocol/commands'
 import { APP, APP_ORIGIN, DEV, flag, LIVLIV_API, NAME, ORIGINS, STAGE_BUILT, STAGE_DIR, VERSION, WEBGL_CONTEXTS } from './config'
 import { applyHotkeys, defaultBindings, hotkeyState, stageBindings } from './hotkeys'
 import { registerIpc } from './ipc'
 import { startLocalApi, type LocalApi } from './localApi'
 import { deliverMain, mainContents, openMain } from './mainWindow'
-import { oldApps, oldAppText } from './oldApp'
 import { startProbe, startStageProbe } from './probe'
 import { hardenSession } from './security'
 import { saveDownloads } from './downloads'
@@ -30,6 +28,7 @@ import { AiriGameHost } from './airiGameHost'
 import { VOICEBOX_URL, voiceboxClient } from './voicebox'
 import { secretsStore } from './secrets'
 import { realtimeSockets, type Socket } from './realtimeSocket'
+import { updateCheck } from './updates'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 
 // ---------------------------------------------------------------- global hotkeys
@@ -71,6 +70,12 @@ const secrets = APP === 'stage' ? secretsStore({
 }) : null
 // the keys open before the editor first loads (it reads them as it starts); every way of opening it waits for them
 const keysOpen = secrets ? app.whenReady().then(() => secrets.open()).catch(() => false) : Promise.resolve(false)
+// a newer release on GitHub, once a day (updates.ts), through the system's network settings (a proxy too). A packaged
+// app only: in development app.getVersion() is this folder's package.json (the site shell's 0.1.0), no release's
+const updates = APP === 'stage' && !DEV ? updateCheck({
+  fetch: (url, init) => net.fetch(url, init), version: VERSION, now: () => new Date(),
+  settings: () => settings().updates, update: (change) => update((s) => change(s.updates)), log: console.error,
+}) : null
 const openEditor = APP === 'stage' ? () => { void keysOpen.then(() => openMain()) } : openMain
 let api: LocalApi | null = null
 let apiError: string | null = null
@@ -124,18 +129,6 @@ function appMenu() {
   ]))
 }
 
-/** once, on a Mac with the old LivLiv Stage.app still installed: offer to move it to the Trash (oldApp.ts) */
-async function offerOldAppTrash() {
-  if (process.platform !== 'darwin' || !app.isPackaged || settings().oldAppAsked) return
-  const found = oldApps(app.getPath('home'), app.getPath('exe'), existsSync)
-  if (!found.length) return
-  await keysOpen
-  const t = oldAppText(app.getLocale())
-  const { response } = await dialog.showMessageBox({ type: 'question', message: t.message, detail: t.detail, buttons: [t.trash, t.keep], defaultId: 0, cancelId: 1 })
-  update((s) => { s.oldAppAsked = true })
-  if (response === 0) for (const path of found) await shell.trashItem(path).catch((e: unknown) => console.error('[old app] not moved to the Trash:', path, e))
-}
-
 /** --stage=/live/<id>?… opens that stage at start (or in the running shell, from a second launch) */
 function stageArg(argv: string[]) {
   const a = argv.find((x) => x.startsWith('--stage='))
@@ -150,7 +143,7 @@ function startStage() {
   syncHotkeys()
   void syncLocalApi()
   void motionInput?.configure(settings().trackingInput)
-  console.log(`[livliv] VTuber Stage ${VERSION} on ${APP_ORIGIN}${STAGE_BUILT ? ` (${STAGE_DIR}, LivLiv at ${LIVLIV_API})` : ''}${DEV ? ' (development)' : ''}`)
+  console.log(`[livliv] LivLiv Stage ${VERSION} on ${APP_ORIGIN}${STAGE_BUILT ? ` (${STAGE_DIR}, LivLiv at ${LIVLIV_API})` : ''}${DEV ? ' (development)' : ''}`)
 }
 
 if (APP === 'stage') {
@@ -174,6 +167,7 @@ else {
       ...(voicebox ? { voicebox } : {}),
       ...(secrets ? { secrets } : {}),
       ...(sockets ? { realtimeSockets: sockets } : {}),
+      ...(updates ? { updates } : {}),
       ...(motionInput ? { tracking: { get: () => motionInput.state(), set: async (value) => { update((s) => { s.trackingInput = value }); return motionInput.configure(value) } } } : {}),
       capabilities: () => (APP === 'stage' ? ['global-hotkeys', ...(api ? ['local-commands'] : [])] : capabilities()),
       ...(APP === 'stage' ? { stageApi: { get: stageApiState, set: async (enabled: boolean) => { update((s) => { s.stageApi.enabled = enabled }); await syncLocalApi(); return stageApiState() }, rotate: () => { update((s) => { s.token = randomBytes(16).toString('hex') }); return stageApiState() } } } : {}),
@@ -187,7 +181,6 @@ else {
     })
     if (APP === 'stage') {
       startStage()
-      void offerOldAppTrash()
       const probe = DEV ? flag('probe') : undefined
       if (probe) startStageProbe(probe, process.argv.includes('--probe-scenario'))
       return

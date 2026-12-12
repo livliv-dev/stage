@@ -76,8 +76,9 @@ try {
   await space(); await page.waitForTimeout(500)
   assert.equal((await conv()).running, false, 'with no AI character Space starts nothing')
 
-  // each template: its start button says and starts what the template is named for; Space starts the same, except a
-  // start that goes out (a 直播间, a recording), which a key only opens the checklist of
+  // each item of the Templates menu (the start page's goals, then its other templates): its start button says and starts
+  // what it is named for; Space starts the same, except a start that goes out (a 直播间, a recording), which a key only
+  // opens the checklist of
   const checklist = page.locator('.popover.checklist')
   const stopAll = async () => {
     await page.evaluate(async () => { window.__stage.talk.stop(); if (['starting', 'recording'].includes(window.__stage.recording().phase)) await window.__stage.rec.stop() })
@@ -87,8 +88,9 @@ try {
   const templates = {}
   // a template's start: the characters talking among themselves (双人聊天, 三人闲聊) is 和角色聊天 with you not joining,
   // the same conversation as before, nothing recorded
-  for (const [label, expected] of [['AI 来开播', { text: '开播', kind: 'live', out: true }], ['双人聊天', { text: '开始', kind: 'conversation' }],
-    ['你和 AI 搭档', { text: '开始聊天', kind: 'chat' }], ['三人闲聊', { text: '开始', kind: 'conversation' }], ['面捕出镜', null], ['空白舞台', null]]) {
+  for (const [label, expected] of [['AI 来开播', { text: '开播', kind: 'live', out: true }], ['和角色聊天', { text: '开始聊天', kind: 'chat' }],
+    ['做一段视频', { text: '开录', kind: 'conversation', out: true, records: true }], ['双人聊天', { text: '开始', kind: 'conversation' }],
+    ['你和 AI 搭档', { text: '开始聊天', kind: 'chat' }], ['三人闲聊', { text: '开始', kind: 'conversation' }], ['我来演', null], ['空白舞台', null]]) {
     await page.locator('.topbar').getByRole('button', { name: '模板' }).click()
     await page.locator('.topbar .dropdown .item').filter({ hasText: label }).click()
     await page.waitForFunction((name) => window.__stage.store.get().name === name, label === '空白舞台' ? '未命名舞台' : label)
@@ -100,7 +102,8 @@ try {
     assert.equal((await main.innerText()).trim(), expected.text, label)
     await main.click()
     const byButton = await started()
-    if (expected.kind === 'conversation') assert.equal(await page.evaluate(() => window.__stage.recording().phase), 'idle', label + ': nothing is recorded')
+    if (expected.kind === 'conversation' && !expected.records) assert.equal(await page.evaluate(() => window.__stage.recording().phase), 'idle', label + ': nothing is recorded')
+    if (expected.records) assert.notEqual(await page.evaluate(() => window.__stage.recording().phase), 'idle', label + ': it records')
     await stopAll()
     let bySpace
     if (expected.out) {
@@ -140,6 +143,11 @@ try {
   await page.locator('.topbar').getByRole('button', { name: '模板' }).click()
   await page.locator('.topbar .dropdown .item').filter({ hasText: '空白舞台' }).click()
   await page.waitForFunction(() => window.__stage.store.get().name === '未命名舞台')
+  // 空白舞台 is empty on purpose: the start page goes and the characters to add come up; the mark brings it back
+  await page.locator('.popover.add').waitFor()
+  assert.equal(await page.locator('.start-page').count(), 0, '空白舞台 closes the start page')
+  report.blank = 'the blank stage opens the characters to add, not the start page'
+  await page.locator('.topbar .brand-home').click()
   await page.locator('.start-page .welcome-demo').click()
   await page.waitForFunction(() => window.__stage.conversation().turns === 6 && !window.__stage.conversation().running, null, { timeout: 120000 })
   const demoCast = await page.evaluate(() => window.__stage.store.get().items.filter((i) => i.kind === 'character').map((c) => c.id))

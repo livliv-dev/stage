@@ -5,8 +5,9 @@
 // The parts live in shell/ (TopBar, Rail, Cast, Console, the cards); which card is open is the ui store's (shell/ui.ts).
 import { keysOf } from './core/prefs'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { LoaderCircle } from 'lucide-react'
 import { playDemo } from './brain'
-import { talk, useConversation } from './conversation'
+import { conversation, talk, useConversation } from './conversation'
 import { Panel, PanelTab } from './Inspector'
 import { characters, hadSaved, participants, store, useScene, type Goal } from './scene'
 import { Stage, type Insets, type MenuAt, type Zoom } from './Stage'
@@ -30,8 +31,12 @@ import { Checklist, type Fix } from './shell/Checklist'
 import { StartOptionsCard } from './shell/StartBar'
 import { Console } from './shell/Console'
 import { loadRealtime, realtimeCredentials } from './realtime'
-import { GOAL_TEMPLATE, GOALS, goalOf, goalOptions, optionsOf, startLabel } from './shell/goals'
-import { paidHearing, startGoal, startGoesOut } from './shell/start'
+import { GOAL_TEMPLATE, GOALS, goalOf, goalOptions, optionsOf } from './shell/goals'
+import { recording } from './recording'
+import { askBeforeLeaving, wouldLose } from './leaving'
+import { watchAppUpdate } from './appUpdate'
+import { UpdateNote } from './shell/UpdateNote'
+import { NeedsModel, paidHearing, startGoal, startGoesOut } from './shell/start'
 import { endLive } from './shell/liveSetup'
 import { showCardPage } from './shell/cardPage'
 import { connectCharacterKeys } from './characterKeys'
@@ -56,6 +61,8 @@ const MixerPanel = lazy(() => import('./MixerPanel').then((m) => ({ default: m.M
 const GoLiveGuide = lazy(() => import('./GoLive').then((m) => ({ default: m.GoLiveGuide })))
 const Transcript = lazy(() => import('./shell/Transcript').then((m) => ({ default: m.Transcript })))
 const SettingsCard = lazy(() => import('./shell/SettingsCard').then((m) => ({ default: m.SettingsCard })))
+// the settings card's code comes on first use: a slow link sees it coming, not a dimmed window
+const SettingsLoading = () => <div className="card popover settings-loading" role="status"><LoaderCircle size={18} className="spin" />{tr('正在打开设置…')}</div>
 
 const FOLDED = 'livliv-stage:panel-folded'
 
@@ -63,7 +70,7 @@ export default function App() {
   useLocale()
   const { mode, scene } = useScene()
   const hasAI = participants(scene).some((c) => c.lines === 'ai')
-  const { pop, settingsTab, settingsModel, forStart, voiceSetup, back, detourBack, log, logView, castOpen, note } = useUi()
+  const { pop, settingsTab, settingsModel, forStart, voiceSetup, back, detourBack, log, logView, castOpen, note, blankScene } = useUi()
   const [leftFolded, setLeftFolded] = useState(() => { try { const saved = localStorage.getItem('livliv-stage:left-folded'); return saved !== null ? saved === '1' : localStorage.getItem('livliv-stage:tools-folded') === '1' && localStorage.getItem('livliv-stage:cast-folded') === '1' } catch { return false } })
   const foldLeft = () => setLeftFolded((value) => { const next = !value; try { localStorage.setItem('livliv-stage:left-folded', next ? '1' : '') } catch { /* The preference still applies to this window. */ } return next })
   // the right panel folded to a tab (⌘\), remembered
@@ -127,6 +134,9 @@ export default function App() {
   }, [phone])  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (firstVisit) ui.setPop('start') }, [])  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(connectDesktop, [])
+  // the desktop app asks before it closes or reloads mid-recording, mid-video or live (leaving.ts)
+  useEffect(() => features.host === 'desktop' ? askBeforeLeaving(() => wouldLose(recording().phase, conversation())) : undefined, [])
+  useEffect(() => features.host === 'desktop' ? watchAppUpdate() : undefined, [])  // a newer release, the desktop app only (appUpdate.ts)
   useEffect(() => connectNeuro({ event: talk.externalEvent, dialogue: talk.externalDialogue, decide: talk.decideExternalAction, subscribeSpeech: talk.onSpeech }), [])
   const profilesKey = participants(scene).filter((character) => character.lines === 'ai' && !character.remote).map((character) => character.profileId ?? character.id).sort().join(',')
   useEffect(() => { const controller = new AbortController(); void talk.restore(controller.signal); return () => controller.abort() }, [profilesKey])
@@ -156,12 +166,18 @@ export default function App() {
   useEffect(() => {
     if (!conv.needModel) return
     talk.modelAsked()
+    // never a card over a recording that is going on: its stop button would be under it
+    if (recording().phase === 'starting' || recording().phase === 'recording') { ui.say(tr('正在录制，停止后再设置文字模型')); return }
     // a phone on show keeps its own view, whose intro says a model is set up on a computer: the editor and its model
     // card are a computer's
     if (phone && store.mode() === 'show') return
     store.setMode('edit'); ui.openModels('chat', conv.modelIntent !== 'input' || !!pendingFirstLine.current)
   }, [conv.needModel])  // eslint-disable-line react-hooks/exhaustive-deps
+  // a start that asked for a model first (start.ts NeedsModel): it goes on once one is set up, with the line typed
+  const startAfterModel = useRef(false)
+  useEffect(() => { if (pop !== 'settings') startAfterModel.current = false }, [pop])
   const continueAfterModel = () => {
+    if (startAfterModel.current) { startAfterModel.current = false; void startNow(pendingFirstLine.current); return }
     if (conv.modelIntent === 'input' && pendingFirstLine.current) {
       const line = pendingFirstLine.current; pendingFirstLine.current = ''
       void startNow(line)
@@ -180,11 +196,12 @@ export default function App() {
   const goal: Goal = goalOf(scene.talk, hasAI)
   const partner = goal === 'perform' && ai.length > 0
   // a goal picked: its stage (the template, unless your own characters are there) and its 准备清单
-  const pickGoal = async (next: Goal, withPartner: boolean) => {
+  const pickGoal = async (next: Goal, withPartner: boolean, fresh = false) => {
     const cast = participants(store.get()).filter((c) => !c.remote)
     // the demo's characters alone are no stage of yours: the goal's template takes their place
     const demo = demoFor(cast), demoCast = !!demo && Object.keys(demo.who).length === cast.length
-    if (!cast.length || demoCast) {
+    // from the Templates menu (fresh) the goal's template always: it is a template there
+    if (fresh || !cast.length || demoCast) {
       await template(next === 'perform' && withPartner ? 'cohost' : GOAL_TEMPLATE[next])
       // the stage is named by what it is for
       store.set({ name: tr(GOALS.find((g) => g.id === next)!.label) })
@@ -203,6 +220,8 @@ export default function App() {
       pendingFirstLine.current = ''
       return true
     } catch (error) {
+      // no model yet: its card, for this start, before anything has begun
+      if (error instanceof NeedsModel) { store.setMode('edit'); ui.openModels('chat', true); startAfterModel.current = true; return false }
       ui.say((error as Error).message)
       return false
     }
@@ -244,6 +263,8 @@ export default function App() {
     try {
       const had = store.get().items.length > 0
       pttCancel(); talk.detach(); playDemo(false); store.replace(await buildTemplate(id)); store.select(characters(store.get())[0]?.id ?? null)  // a new scene starts a new conversation
+      // 空白舞台: the start page goes, and the characters to add come up
+      if (id === 'blank') ui.set({ blankScene: store.get().id, pop: 'add' })
       if (had) ui.say(tr("已换成「{0}」，⌘Z 可以换回来", tr(TEMPLATES.find((t) => t.id === id)!.label)))
     } catch (e) { ui.say((e as Error).message) }
   }
@@ -262,13 +283,14 @@ export default function App() {
   return (
     <div className={`app ${mode}${bare ? ' panels-folded' : ''}${hasAI ? '' : ' solo-mode'}${leftFolded ? ' tools-folded' : ''} next${narrow ? ' narrow' : ''}${narrow && castOpen ? ' cast-open' : ''}${store.selected() ? ' selected' : ''}`}
       onPointerDown={() => setMenu(null)} onDragEnter={onDragEnter} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
-      <Stage insets={insets} onMenu={setMenu} zoom={zoom} setZoom={setZoom} empty={narrow ? null : <StartPage onGoal={(g, p) => void pickGoal(g, p)} onTemplate={template} onAdd={() => ui.setPop('add')} />} />
+      <Stage insets={insets} onMenu={setMenu} zoom={zoom} setZoom={setZoom} empty={narrow || blankScene === scene.id ? null : <StartPage onGoal={(g, p) => void pickGoal(g, p)} onTemplate={template} onAdd={() => ui.setPop('add')} />} />
       {show ? (phone ? <PhoneIntro onDemo={() => beginDemo()} /> : <ShowControls goal={goal} partner={partner} onStart={startNow} />) : <>
-        <TopBar onTemplate={template} onDesktop={openDesktopNotice} />
+        <TopBar onTemplate={template} onGoal={(g) => void pickGoal(g, false, true)} onDesktop={openDesktopNotice} />
         <CrowdNotice insets={insets} />
         {noticeShown && <DesktopNotice />}
+        <UpdateNote insets={insets} />
         <Rail folded={leftFolded} onFold={foldLeft} />
-        {((pop === 'start' && scene.items.length > 0) || (narrow && !scene.items.length && !pop)) && <div className="start-overlay"><StartPage onGoal={(g, p) => void pickGoal(g, p)} onTemplate={template} onAdd={() => ui.setPop('add')} onClose={() => ui.setPop(null)} /></div>}
+        {((pop === 'start' && (scene.items.length > 0 || blankScene === scene.id)) || (narrow && !scene.items.length && !pop && blankScene !== scene.id)) && <div className="start-overlay"><StartPage onGoal={(g, p) => void pickGoal(g, p)} onTemplate={template} onAdd={() => ui.setPop('add')} onClose={() => ui.setPop(null)} /></div>}
         {bare ? <PanelTab onOpen={() => setBare(false)} /> : <Panel onFold={() => setBare(true)} onAccount={ui.openAccount} onVoice={(id) => ui.openModels('speech', false, null, id)} />}
         {(!leftFolded || narrow) && <Cast onFriend={features.collab ? () => ui.toggle('collab') : undefined} friendOn={pop === 'collab'} guide={goLive ? <Suspense fallback={null}><GoLiveGuide id={goLive} onClose={() => setGoLive(null)} /></Suspense> : null} />}
         {(goal === 'perform' && !partner) || !ai.length ? <><SoloStatus />{pop !== 'checklist' && scene.items.some((i) => i.kind === 'character') && <button className="st-tag solo-checks" onClick={() => ui.setPop('checklist')}>{tr('准备清单')}</button>}</>
@@ -276,7 +298,7 @@ export default function App() {
             onBlocked={(reason) => { setBlockedNotice(reason); ui.setPop('checklist') }} onOwnModel={ownModel}
             onModel={() => ui.openModels('chat')} onVoice={() => fix('character:voice')} onRoom={() => ui.toggle('live')} onRealtime={() => ui.toggle('realtime')}
             onLog={() => ui.set((now) => ({ log: !now.log || now.logView === 'memory', logView: 'history' }))} onMemory={() => ui.set({ logView: 'memory', log: true })} />}
-        {pop === 'checklist' && <Checklist goal={goal} partner={partner} blocked={blockedNotice || undefined} startLabel={startLabel(goal, partner, optionsOf(scene.talk, goal, partner))} onStart={() => void startNow()} onFix={fix} onClose={() => ui.setPop(null)} />}
+        {pop === 'checklist' && <Checklist goal={goal} partner={partner} blocked={blockedNotice || undefined} onStart={() => void startNow()} onFix={fix} onClose={() => ui.setPop(null)} />}
         {pop === 'start-options' && <StartOptionsCard goal={goal} partner={partner} onClose={() => ui.setPop(detourBack)} />}
         {kept('mixer') && <Kept on={pop === 'mixer'}><Suspense fallback={null}><MixerPanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('speech', false, 'mixer')} /></Suspense></Kept>}
         {features.collab && kept('collab') && <Kept on={pop === 'collab'}><Suspense fallback={null}><CollabPanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('speech', false, 'collab')} /></Suspense></Kept>}
@@ -284,8 +306,8 @@ export default function App() {
         {pop === 'realtime' && <Suspense fallback={null}><RealtimePanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('realtime', false, 'realtime')} /></Suspense>}
         {log && <Suspense fallback={null}><Transcript view={logView} setView={(view) => ui.set({ logView: view })} onClose={() => ui.set({ log: false })} right={bare ? 80 : 324} /></Suspense>}
         {pop === 'add' && <AddCharacter left={228} onClose={() => ui.setPop(null)} onSignIn={() => ui.set({ settingsTab: 'account', pop: 'settings' })} />}
-        {pop === 'settings' && <><div className="scrim" onPointerDown={ui.closeSettings} /><Suspense fallback={null}><SettingsCard key={voiceSetup ?? 'settings'} forVoice={voiceSetup} initialTab={settingsTab} initialModel={settingsModel} forStart={forStart} returns={back !== null} onContinue={continueAfterModel} onResetLayout={resetLayout} onAdd={() => ui.set({ forStart: false, pop: 'add' })} onDesktop={openDesktopNotice} onClose={ui.closeSettings} /></Suspense></>}
-        {kept('record') && <Kept on={pop === 'record'}><RecordCard onClose={() => ui.setPop(null)} onVoices={() => ui.openModels('speech', false, 'record')} /></Kept>}
+        {pop === 'settings' && <><div className="scrim" onPointerDown={ui.closeSettings} /><Suspense fallback={<SettingsLoading />}><SettingsCard key={voiceSetup ?? 'settings'} forVoice={voiceSetup} initialTab={settingsTab} initialModel={settingsModel} forStart={forStart} returns={back !== null} onContinue={continueAfterModel} onResetLayout={resetLayout} onAdd={() => ui.set({ forStart: false, pop: 'add' })} onClose={ui.closeSettings} /></Suspense></>}
+        {kept('record') && <Kept on={pop === 'record'}><RecordCard onClose={() => ui.setPop(null)} onVoices={() => ui.openModels('speech', false, 'record')} onModel={() => ui.openModels('chat', false, 'record')} /></Kept>}
         <OutputPanel open={pop === 'output'} onClose={() => ui.setPop(null)} onDesktop={openDesktopNotice} />
         {pop === 'help' && <Help onClose={() => ui.setPop(null)} />}
         {menu && <ContextMenu at={menu} close={() => setMenu(null)} />}

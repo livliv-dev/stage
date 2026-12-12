@@ -48,7 +48,7 @@ export function Rail({ folded, onFold }: { folded: boolean; onFold: () => void }
 /** places a character, with its own speech bubble */
 function place(p: Pick) {
   const c = newCharacter(store.get(), p.name, p.model, p.persona, undefined, p.card)
-  store.add(c, bubbleFor(c))
+  store.addCharacter(c, bubbleFor(c))
 }
 
 export function AddCharacter({ left, onClose, onSignIn }: { left: number; onClose: () => void; onSignIn: () => void }) {

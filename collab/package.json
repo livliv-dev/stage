@@ -9,7 +9,7 @@
   "type": "module",
   "exports": { ".": { "types": "./index.d.ts", "default": "./server.mjs" } },
   "files": ["server.mjs", "protocol.mjs", "protocol.d.mts", "index.d.ts", "README.md"],
-  "description": "Self-hosted signaling for VTuber Stage co-streams; model data and audio use WebRTC.",
+  "description": "Self-hosted signaling for LivLiv Stage co-streams; model data and audio use WebRTC.",
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server.mjs",
     "test": "node --disable-warning=ExperimentalWarning --import ../stage/test/ts.mjs --test test/*.test.mjs"

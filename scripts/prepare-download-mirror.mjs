@@ -15,14 +15,12 @@ export function mirrorAssets(release) {
     throw new Error('Only published stable Stage releases can be mirrored')
   }
   const version = release.tag_name.slice(1)
-  // releases before the new name call their files LivLiv-Stage-…
-  const prefix = release.assets.some(asset => asset.name.startsWith('VTuber-Stage-')) ? 'VTuber-Stage' : 'LivLiv-Stage'
   const names = [
-    `${prefix}-${version}-arm64.dmg`,
-    `${prefix}-${version}-x64.dmg`,
-    `${prefix}-Setup-${version}.exe`,
-    `${prefix}-${version}-arm64.zip`,
-    `${prefix}-${version}-x64.zip`,
+    `LivLiv-Stage-${version}-arm64.dmg`,
+    `LivLiv-Stage-${version}-x64.dmg`,
+    `LivLiv-Stage-Setup-${version}.exe`,
+    `LivLiv-Stage-${version}-arm64.zip`,
+    `LivLiv-Stage-${version}-x64.zip`,
   ]
   return names.flatMap((name, i) => {
     const asset = release.assets.find(asset => asset.name === name)

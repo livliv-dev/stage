@@ -28,6 +28,8 @@
 
 /* ---------------------------------------------------------------- the 准备清单 and the start options, over the console */
 .popover.checklist, .popover.start-options { left: max(12px, calc(50% - 470px)); bottom: 112px; width: 420px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 190px); overflow-y: auto; }
+/* the checklist over the side panel, where no character stands (the stage is the middle of the window) */
+.popover.checklist { left: auto; right: 12px; width: 320px; }
 .popover.start-options { left: auto; right: max(12px, calc(50% - 470px)); }
 .popover.checklist header { gap: 10px; }
 .popover.checklist .title small { font-size: 12px; font-weight: 400; color: var(--fg-3); margin-left: 6px; }

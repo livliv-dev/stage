@@ -28,8 +28,8 @@ function builtAs(): string | undefined {
 }
 export const APP: 'site' | 'stage' = (flag('app') ?? builtAs()) === 'stage' ? 'stage' : 'site'
 // its own settings, cookies and saved scenes, also when run from this folder (packaged, its name gives the same place)
-// (--user-data=<dir>: an isolated profile, in development). The folder keeps the name it had as LivLiv Stage, so
-// settings, keys and projects stay where they are.
+// (--user-data=<dir>: an isolated profile, in development). The folder is LivLiv Stage whatever a build's product name,
+// so settings, keys and projects stay where they are.
 if (APP === 'stage') app.setPath('userData', devFlag('user-data') || join(app.getPath('appData'), 'LivLiv Stage'))
 
 export const STAGE_SCHEME = 'livliv-stage'

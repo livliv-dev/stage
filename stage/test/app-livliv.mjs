@@ -2,9 +2,9 @@
 // with the app's bridge stood in for (window.livlivDesktop) and the site faked. Signed out: Settings → 连接 starts with
 // livliv.ai's switch, off; turned on, it starts the connect code (shown in its row, the site's page opened), and once
 // allowed livliv.ai is on, its text and its voices. Signed in (a kept token): on from the start, a line is asked of
-// livliv.ai's text with the app's token and voiced by /say in its own voice, and on the system voice not. A copy hosted
-// anywhere else offers no livliv.ai. The app's 创建角色 opens livliv.ai's page in the browser; elsewhere there is
-// none. Nothing is spent.
+// livliv.ai's text with the app's token and voiced by /say in its own voice, and on the system voice not. A network drop
+// signs nothing out: the sign-in is asked again once the network is back. A copy hosted anywhere else offers no
+// livliv.ai. Nothing is spent.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { readFile } from 'node:fs/promises'
@@ -18,6 +18,8 @@ const clip = await readFile(join(root, 'public/demo/trio/01.mp3'))
 let server, browser
 const asked = [], said = []
 let allowAfter = Infinity, polls = 0
+/** the network down for LivLiv's sign-in check (/api/me gets no answer), and how often it was asked */
+let meDown = false, meAsked = 0
 try {
   const port = await freePort(); server = await startVite({ port, env: { VITE_STAGE_HOST: '' } })
   const origin = 'http://127.0.0.1:' + port
@@ -37,6 +39,7 @@ try {
     await context.route('**/*', async (route) => {
       const req = route.request(), url = new URL(req.url()), auth = req.headers()['authorization'] || ''
       const member = auth === `Bearer ${TOKEN}`
+      if (url.pathname === '/api/me' && (meAsked += 1) && meDown) return route.abort('internetdisconnected')
       if (url.pathname === '/api/me') return route.fulfill({ json: member ? { signed_in: true, email: 'member@example.test', name: '', points: 10, stage_line_points: 0.3 } : { signed_in: false } })
       if (url.pathname === '/api/connect/start') return route.fulfill({ json: { code: 'ABCD-1234', poll: 'poll-1', url: 'https://livliv.ai/connect?code=ABCD1234', expires_in: 600, interval: 1 } })
       if (url.pathname === '/api/connect/poll') { polls += 1; return route.fulfill({ json: polls >= allowAfter ? { status: 'ok', token: TOKEN } : { status: 'pending' } }) }
@@ -120,6 +123,37 @@ try {
   assert.equal(await page.locator('.popover.add .create-link').count(), 1, 'the add card\'s way too')
   await page.keyboard.press('Escape')
   assert.deepEqual(await siteOnly(page), none, "none of the site's own parts in the app")
+  await context.close()
+
+  // a network drop in the desktop app (livliv.ts refresh). Started before the network is up, with a kept sign-in: signed
+  // in as soon as the system says it is back. Signed in, a sign-in check that gets no answer (as after a livliv.ai speech
+  // recognition) keeps the sign-in, so livliv.ai's text and voices stay on, and it is asked again by itself (5 s later)
+  /** the account and livliv.ai's text now, after up to `ms` waiting for `until` */
+  const account = async (page, until = () => true, ms = 0) => {
+    for (let waited = 0; ; waited += 250) {
+      const now = await page.evaluate(async () => { const { accountNow } = await import('/src/livliv.ts'), { livlivNow } = await import('/src/brain.ts'); return { status: accountNow().status, text: livlivNow().text, error: accountNow().error } })
+      if (until(now) || waited >= ms) return now
+      await page.waitForTimeout(250)
+    }
+  }
+  meDown = true
+  ;({ page, context } = await open({ app: true, token: TOKEN }, '/?c=k01&as=ai'))
+  const before = await account(page, (a) => a.status !== 'unknown', 10000)
+  meDown = false
+  await context.setOffline(true); await context.setOffline(false)  // the system: online again
+  const started = await account(page, (a) => a.status === 'in', 3000)
+  await context.close()
+  ;({ page, context } = await open({ app: true, token: TOKEN }, '/?c=k01&as=ai'))
+  await account(page, (a) => a.status === 'in', 10000)
+  meDown = true
+  await page.evaluate(async () => (await import('/src/livliv.ts')).refresh())
+  const dropped = await account(page), checks = meAsked
+  meDown = false
+  const after = await account(page, (a) => meAsked > checks && !a.error, 8000)
+  assert.deepEqual({ before, started, dropped, after }, {
+    before: { status: 'out', text: false, error: '连不上 LivLiv' }, started: { status: 'in', text: true, error: '' },
+    dropped: { status: 'in', text: true, error: '连不上 LivLiv' }, after: { status: 'in', text: true, error: '' },
+  }, 'a network drop never signs the app out')
   await context.close()
 
   // a copy of Stage hosted anywhere else (neither the site nor the app): no livliv.ai

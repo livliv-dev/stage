@@ -5,17 +5,26 @@
 import { useRef } from 'react'
 import { ChevronDown, Play, X } from 'lucide-react'
 import { tr } from '../i18n'
+import { useBrainConfig } from '../brain'
 import { useConversation, talk } from '../conversation'
 import { useChat } from '../danmaku'
 import { AudiencePanel } from '../AudiencePanel'
 import { participants, store, useScene, ORDERS, type Goal } from '../scene'
 import { CONTROLS, controlOf, controlSettings } from '../workflow'
 import { AUDIENCES, YOUS, optionsOf, startLabel, youHint, type StartOptions } from './goals'
-import { firstLineStart, planNow } from './start'
+import { firstLineStart, modelFirst, planNow } from './start'
 import { chatSourceOn, liveSetup, useLiveSetup, warmupFor } from './liveSetup'
 
+/** the start's name: 设置模型 while the start would have to ask for a model first (start.ts modelFirst), the goal's
+ *  own (开始聊天, 开录…) once there is one; null where a goal has no start of its own */
+export function useStartLabel(goal: Goal, partner: boolean): string | null {
+  const { scene } = useScene(), options = optionsOf(scene.talk, goal, partner), label = startLabel(goal, partner, options)
+  useBrainConfig()
+  return label && modelFirst(goal, options) ? '设置模型' : label
+}
+
 export function StartButton({ goal, partner, onStart, onBlocked }: { goal: Goal; partner: boolean; onStart: () => void; onBlocked?: (reason: string) => void }) {
-  const { scene } = useScene(), conv = useConversation(), options = optionsOf(scene.talk, goal, partner), label = startLabel(goal, partner, options)
+  const { scene } = useScene(), conv = useConversation(), options = optionsOf(scene.talk, goal, partner), label = useStartLabel(goal, partner)
   if (!label) return null
   const plan = planNow(goal, options), blocked = 'blocked' in plan ? plan.blocked : ''
   return <button className={`primary start-button${blocked ? ' blocked' : ''}`} disabled={conv.running} title={blocked ? tr(blocked) : undefined}
@@ -26,7 +35,7 @@ export function StartButton({ goal, partner, onStart, onBlocked }: { goal: Goal;
 export function StartRows({ goal, partner, open, onToggle }: { goal: Goal; partner: boolean; open: boolean; onToggle: () => void }) {
   const { scene } = useScene(), options = optionsOf(scene.talk, goal, partner)
   const cast = participants(scene).filter((c) => !c.remote && c.lines !== 'none')
-  const who = cast.length ? cast.map((c) => c.name).join('、') : tr('还没有')
+  const who = cast.length ? cast.map((c) => c.name).join(tr('、')) : tr('还没有')
   return <button className={`start-rows${open ? ' on' : ''}`} aria-expanded={open} aria-label={tr('开始选项')} onClick={onToggle}>
     <span title={tr('谁上场')}>{who}</span>
     <span title={tr('谁在看')}>{tr(AUDIENCES.find((a) => a.id === options.audience)!.label)}</span>
