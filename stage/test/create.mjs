@@ -32,10 +32,13 @@ try {
   }
   const opened = (page) => page.evaluate(() => window.opened)
 
-  for (const [locale, label] of [['zh-Hans', '创建角色'], ['en', 'Create an avatar']]) {
+  for (const [locale, label, name] of [['zh-Hans', '创建角色', '三人闲聊'], ['en', 'Create a character', 'Three-person chat']]) {
     const { page, context } = await open(locale)
     const create = page.locator('.topbar .create-button')
     assert.equal((await create.innerText()).trim(), label, `the top bar says ${label}`)
+    // at 1440 the stage's name is whole beside it (in English the desktop app's button is its icon until 1600)
+    await page.evaluate((n) => window.__stage.store.set({ name: n }), name)
+    assert.ok(await page.locator('.topbar .scene-switcher .name').evaluate((e) => e.scrollWidth <= e.clientWidth), `${name} is not cut at 1440`)
     await create.click()
     assert.deepEqual(await opened(page), [['/discover?new=1', '_blank']], "the site's create page, in a new tab")
     const logo = page.locator('.topbar a.mark-link')

@@ -123,8 +123,9 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent-soft); outli
 .topbar .create-button { gap: 6px; color: #7350aa; background: linear-gradient(110deg, #fff0f5, #eeeaff); border-color: #e6dcf5; }
 .topbar .create-button:hover:not(:disabled) { background: linear-gradient(110deg, #ffe8f1, #e6e0ff); color: #5f3f99; }
 .topbar .desktop-entry { flex: none; }
-/* 下载桌面版 in English and Japanese runs long: the icon alone (the words in its title) until the top bar has room */
-@media (max-width: 1439px) { :lang(en) .topbar .desktop-entry .desktop-label, :lang(ja) .topbar .desktop-entry .desktop-label { display: none; } :lang(en) .topbar .desktop-entry, :lang(ja) .topbar .desktop-entry { padding: 5px 8px; } }
+/* 下载桌面版 in English and Japanese runs long: the icon alone (the words in its title) until the top bar has room, which
+   at 1440 it hasn't (the stage's name was cut to its first letters) */
+@media (max-width: 1599px) { :lang(en) .topbar .desktop-entry .desktop-label, :lang(ja) .topbar .desktop-entry .desktop-label { display: none; } :lang(en) .topbar .desktop-entry, :lang(ja) .topbar .desktop-entry { padding: 5px 8px; } }
 .create-link { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; font-size: 12px; }
 .topbar .name { width: 200px; border-color: transparent; background: transparent; font-weight: 500; }
 .topbar .name:hover { border-color: var(--line); }
