@@ -11,9 +11,11 @@ const characters = <I extends Box>(s: Stage<I>) => s.items.filter((i): i is I & 
 
 /** the characters spread across the stage for its shape, standing on the bottom edge, and each one's own subtitles
  *  over its head. Landscape: one row, left to right as they were; 78 % of the height for one or two, 72 % for three,
- *  62 % for more. Portrait: rows of two at most, as large as the frame takes; the back rows stand higher, a little
- *  smaller and drawn behind, each staggered against the row in front so its faces show; the front row has the one left
- *  over. Bubbles are no wider than the space between characters, so they don't cover each other */
+ *  62 % for more. Portrait: rows of two (of a third of the cast when it is larger, so three rows at most), as large as
+ *  the frame's width takes; the back rows stand higher, a little smaller and drawn behind, each staggered against the
+ *  row in front so its faces show; the front row has the ones left over. A half-body's bottom edge is a straight cut, so
+ *  none ends inside the frame: the back row stands on the bottom edge and the rows in front stand lower, cut by it.
+ *  Bubbles are no wider than the space between characters, so they don't cover each other */
 export function arrange<I extends Box>(s: Stage<I>): I[] {
   const cs = characters(s).sort((a, b) => (a.x + a.w / 2) - (b.x + b.w / 2)), n = cs.length
   if (!n) return [...s.items]
@@ -22,17 +24,24 @@ export function arrange<I extends Box>(s: Stage<I>): I[] {
   // a tall stage draws its back rows first; a wide one keeps the order they are drawn in
   let drawn: (I & Figure)[] | null = null
   if (H > W) {
-    const rows = Math.ceil(n / 2), front = n - 2 * (rows - 1), rise = 0.4, shrink = 0.85
+    const per = Math.max(2, Math.ceil(n / 3)), rows = Math.ceil(n / per), front = n - per * (rows - 1)
+    // the front row shows at least 40 % of itself, and each row's faces stand a quarter of a height above the row in front
+    const rise = rows > 2 ? 0.3 : 0.4, shrink = rows > 2 ? 0.95 : 0.85
     const aspect = Math.max(...cs.map((c) => c.w / c.h))
-    // as tall as fits: the back row's head inside the frame, a row of two inside its width
-    const h0 = Math.min(H * (n === 1 ? 0.62 : 0.55), H * 0.95 / ((rows - 1) * rise + shrink ** (rows - 1)), W * (n === 1 ? 0.95 : 0.62) / aspect)
-    const row = (i: number) => i < front ? 0 : 1 + Math.floor((i - front) / 2)
+    // as tall as fits: a row inside the frame's width. A longer row is evenly spaced, its ends inside the frame and
+    // each character's middle clear of its neighbours
+    const step = W / (per + 1.2)
+    const h0 = Math.min(H * (n === 1 ? 0.62 : 0.55), (n === 1 ? W * 0.95 : per === 2 ? W * 0.62 : step * 1.7) / aspect)
+    // the whole formation stands this much lower, so the back row's bottom edge is the frame's
+    const lift = (rows - 1) * rise * h0
+    const row = (i: number) => i < front ? 0 : 1 + Math.floor((i - front) / per)
     cs.forEach((c, i) => {
-      const r = row(i), inRow = cs.filter((_, j) => row(j) === r), k = inRow.indexOf(c)
+      const r = row(i), inRow = cs.filter((_, j) => row(j) === r), k = inRow.indexOf(c), m = inRow.length
       const h = Math.round(h0 * shrink ** r), w = Math.round(h * c.w / c.h), spread = r % 2 ? 0.3 : 0.2
-      const cx = inRow.length === 1 ? W / 2 : W / 2 + (k ? spread : -spread) * W
-      placed.set(c.id, { ...c, w, h, x: Math.round(Math.min(Math.max(cx - w / 2, 0), W - w)), y: Math.round(H - r * rise * h0 - h) })
-      room.set(c.id, inRow.length === 1 ? W : spread * 2 * W)
+      // rows of two as before; longer rows evenly spaced, each a quarter of a place to the other side of the row in front
+      const cx = m === 1 ? W / 2 : per === 2 ? W / 2 + (k ? spread : -spread) * W : W / 2 + (k - (m - 1) / 2 + (r % 2 ? 0.25 : -0.25)) * step
+      placed.set(c.id, { ...c, w, h, x: Math.round(Math.min(Math.max(cx - w / 2, 0), W - w)), y: Math.round(H - r * rise * h0 - h + lift) })
+      room.set(c.id, m === 1 ? W : per === 2 ? spread * 2 * W : step)
     })
     drawn = [...cs].sort((a, b) => row(cs.indexOf(b)) - row(cs.indexOf(a)))
   } else {
