@@ -1,8 +1,9 @@
 // livliv.ai/stage's guests (GuestGate.tsx), on the site's build with the site faked and the page's clock faked: signed
 // out, nothing for the first three minutes, then the sign-in prompt, with what is playing going on behind it; it leads
-// to the site's sign-in or sign-up and back; 先逛逛, Esc or a click outside closes it for the rest of the visit, and a new
-// visit asks again after three minutes; signing in (another tab: the page asks again on focus) takes it away; a member
-// never sees it (nor while the site hasn't said yet), nor does the output window (what OBS captures) or OBS's own browser.
+// to the site's sign-in or sign-up and back; 先逛逛, Esc, a click outside or starting the free trial closes it for the
+// rest of the visit, and a new visit asks again after three minutes; signing in (another tab: the page asks again on
+// focus) takes it away; a member never sees it (nor while the site hasn't said yet), nor does the output window (what
+// OBS captures) or OBS's own browser.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { freePort, startVite, testTimeout } from './vite.mjs'
@@ -11,6 +12,7 @@ const errors = []
 let server, browser
 let signedIn = false
 let meHeld = null  // a promise /api/me waits on (the site slow to say who is there)
+let trialOpen = false  // the site's free trial (trial.ts) open, its lines faked
 try {
   const port = await freePort(); server = await startVite({ port, env: { VITE_STAGE_HOST: 'livliv' } })
   const origin = 'http://127.0.0.1:' + port
@@ -28,6 +30,9 @@ try {
       if (url.pathname === '/api/me' && meHeld) await meHeld
       if (url.pathname === '/api/me') return route.fulfill({ json: signedIn ? { signed_in: true, email: 'member@example.test', points: 10, plan: 'free' } : { signed_in: false } })
       if (url.pathname === '/login') return route.fulfill({ contentType: 'text/html', body: '<p>the site sign-in</p>' })
+      if (trialOpen && url.pathname === '/api/stage/trial') return route.fulfill({ json: { on: true, why: null, lines: 30, left: 30, turnstile: '', scenes: ['duo', 'trio'] } })
+      if (trialOpen && url.pathname === '/api/stage/trial/start') return route.fulfill({ json: { left: 30 } })
+      if (trialOpen && url.pathname === '/api/stage/trial/line') return route.fulfill({ json: { text: '嗯，我也这么想。', emotion: 'neutral', action: 'none', to: null, look: null, audio: null, blocked: false, viewer_skipped: null, sig: 's', viewer_sig: null, left: 29 } })
       if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 404, json: { detail: 'none' } })
       return url.hostname === '127.0.0.1' || ['blob:', 'data:'].includes(url.protocol) ? route.continue() : route.abort()
     })
@@ -106,6 +111,21 @@ try {
   await page.waitForURL((u) => u.pathname === '/login')
   assert.equal(new URL(page.url()).searchParams.get('next'), '/', 'sign-in comes back here')
   await context.close()
+
+  // the free trial: once a guest has started it, not on this visit (it would cover the stage they're talking to; the
+  // trial's end row asks them to sign up)
+  signedIn = false; trialOpen = true
+  ;({ page, context } = await open('/'))
+  await page.locator('.start-overlay .start-page .welcome-demo').click()
+  await page.waitForFunction(() => window.__stage.conversation().running)
+  await page.getByRole('button', { name: '结束' }).click()
+  await page.getByRole('button', { name: /和他们聊聊/ }).click()
+  await page.waitForFunction(() => window.__stage.conversation().running)
+  await page.clock.fastForward(240_000)
+  await page.waitForTimeout(300)
+  assert.equal(await gate(page).count(), 0, 'not once the trial has started')
+  await context.close()
+  trialOpen = false
 
   // a member: never
   signedIn = true

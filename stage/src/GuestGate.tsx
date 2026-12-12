@@ -1,7 +1,8 @@
 import { tr } from './i18n'
 // livliv.ai/stage: a visitor who isn't signed in is asked to after three minutes on the page: the site's sign-in or
 // sign-up, back to this page afterwards. Whatever is playing (the demo, a conversation) goes on behind it. 先逛逛 (or Esc,
-// or a click outside) closes it for the rest of this visit; a new visit asks again after three minutes. It also goes
+// or a click outside) closes it for the rest of this visit, and so does starting the free trial (trial.ts: its end row
+// asks them to sign up); a new visit asks again after three minutes. It also goes
 // away once the site says they are signed in (in another tab too: the page asks again when it gets the focus).
 // Never in the output window (Output.tsx, what OBS captures), nor in OBS's own browser (its user agent says OBS/: a
 // stage loaded straight into a browser source), nor before the site has said who is there (a member never sees it while

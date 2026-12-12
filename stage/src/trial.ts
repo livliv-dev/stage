@@ -11,6 +11,7 @@ import { once } from './brains/engines/types'
 import { asEmotion, asMove, type Line } from './core/lines'
 import { features } from './core/platform'
 import { demoFor } from './demo'
+import { closeGuestGate } from './GuestGate'
 import { getLocale, tr } from './i18n'
 import { accountKnown, accountNow, onAccount } from './livliv'
 import type { CharacterItem } from './scene'
@@ -105,6 +106,9 @@ export async function beginTrial(box: HTMLElement, start: () => void) {
     signed.clear(); sent.clear()
     playDemo(true)
     set({ on: true, left })
+    // the site's timed sign-in prompt stays away for this visit: it would cover the stage they're talking to, and the
+    // trial's end row asks them to sign up when its lines are used
+    closeGuestGate()
     start()  // a new conversation: the demo's lines aren't the site's
   } catch (e) {
     set({ error: (e as Error).message })
