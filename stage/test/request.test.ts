@@ -7,7 +7,10 @@ import { TimedOut, timedOut } from '../src/request'
 
 test('the 45 s running out is said in words, still named as a timeout', async () => {
   const signal = AbortSignal.timeout(1)
+  // AbortSignal.timeout's timer doesn't hold the process open (Node unrefs it): one that does waits with it
+  const held = setTimeout(() => {}, 5000)
   await new Promise((resolve) => signal.addEventListener('abort', resolve, { once: true }))
+  clearTimeout(held)
   const error = timedOut(signal.reason, 'api.deepseek.com') as Error
   assert.ok(error instanceof TimedOut)
   assert.equal(error.name, 'TimeoutError')
