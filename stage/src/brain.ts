@@ -51,7 +51,7 @@ export type LivLivConfig = { kind: 'livliv' }
 export type BrainConfig = { kind: 'demo' } | ModelConfig | LivLivConfig
 
 import { PROVIDERS, type Provider } from './brains/providers'
-import { quotaGone, statusError } from './brains/modelErrors'
+import { serviceReply, statusError } from './brains/modelErrors'
 import { SITE } from './host'
 export { PROVIDERS, type Provider }
 /** the ones offered: on livliv.ai/stage only those whose APIs answer a web page straight (tested 2026-11-12: Zhipu's
@@ -251,9 +251,7 @@ const auth = (c: ModelConfig): Record<string, string> => (c.key ? { Authorizatio
 /** a failed call in words people can act on (kind voice: a speech call's, statusError); what the service said goes
  *  to the console */
 export async function failed(r: Response, kind: 'model' | 'voice' = 'model') {
-  const t = (await r.text()).slice(0, 300)
-  let m = t, gone = false
-  try { const j = JSON.parse(t); m = j.error?.message ?? j.message ?? j.detail ?? t; gone = quotaGone(r.status, j) } catch { /* not JSON */ }
+  const { message: m, gone } = serviceReply(r.status, await r.text())
   console.warn('AI API', r.status, m)
   // the status stays with it: AI 直播 waits out a busy service and stops at a refused key (sessions/errors.ts failureKind)
   const status = { status: r.status }

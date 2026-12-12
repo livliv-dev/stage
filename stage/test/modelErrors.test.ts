@@ -1,7 +1,7 @@
 // A model service's failure in readable words (src/brains/modelErrors.ts): never the raw `Remote sent … response`.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { quotaGone, readableModelError, remoteFailure, statusError } from '../src/brains/modelErrors'
+import { quotaGone, readableModelError, remoteFailure, serviceReply, statusError } from '../src/brains/modelErrors'
 import { failureKind } from '../src/sessions/errors'
 
 const remote = (status: number, body: unknown) => new Error(`Remote sent ${status} response: ${typeof body === 'string' ? body : JSON.stringify(body)}`)
@@ -68,4 +68,17 @@ test('a 429 for quota gone (OpenAI insufficient_quota) is no rate limit: refused
   // as brain.ts failed marks them
   assert.equal(failureKind(Object.assign(statusError(402), { status: 429, refused: true })), 'refused')
   assert.equal(failureKind(Object.assign(statusError(429), { status: 429 })), 'outage')
+})
+
+test('OpenAI\'s quota reply as it is sent (indented, past 300 characters) is read whole (brain.ts failed): quota gone', () => {
+  const body = JSON.stringify({ error: {
+    message: 'You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.',
+    type: 'insufficient_quota', param: null, code: 'insufficient_quota' }, status: 429 }, null, 2) + '\n'
+  assert.ok(body.length > 300, `${body.length} characters`)
+  const quota = serviceReply(429, body)
+  assert.equal(quota.gone, true)
+  assert.match(String(quota.message), /^You exceeded your current quota/)
+  // a rate limit's reply, as long, is no quota gone; a long reply that isn't JSON is cut for the screen
+  assert.equal(serviceReply(429, body.replaceAll('insufficient_quota', 'rate_limit_exceeded')).gone, false)
+  assert.deepEqual(serviceReply(502, 'x'.repeat(400)), { message: 'x'.repeat(300), gone: false })
 })

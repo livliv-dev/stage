@@ -30,6 +30,18 @@ export function quotaGone(status: number, body: unknown): boolean {
   return status === 429 && (error?.code === 'insufficient_quota' || error?.type === 'insufficient_quota')
 }
 
+/** what a failed call's reply says (brain.ts failed): the service's own message, cut to 300 characters for the console
+ *  and the screen, and whether it is quota gone. The whole reply is parsed: OpenAI's quota one, indented, runs past 300 */
+export function serviceReply(status: number, text: string): { message: unknown; gone: boolean } {
+  let message: unknown = text, gone = false
+  try {
+    const body = JSON.parse(text)
+    message = body?.error?.message ?? body?.message ?? body?.detail ?? text
+    gone = quotaGone(status, body)
+  } catch { /* not JSON: as sent */ }
+  return { message: typeof message === 'string' ? message.slice(0, 300) : message, gone }
+}
+
 /** a model or speech service's refusal by its status, in words people can act on (kind voice: a speech call) */
 export function statusError(status: number, kind: 'model' | 'voice' = 'model'): Error {
   const voice = kind === 'voice'
