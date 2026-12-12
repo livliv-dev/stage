@@ -27,7 +27,8 @@ try {
   const origin = 'http://127.0.0.1:' + port
   browser = await chromium.launch({ args: FLAGS })
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['camera', 'microphone'] })
-  await context.addInitScript(() => { if (!localStorage.getItem('livliv-stage:locale')) localStorage.setItem('livliv-stage:locale', 'zh-Hans'); localStorage.setItem('livliv-stage:coached', '1') })
+  // not in the output window's first, blank document: opened with noopener, it has no origin and no storage
+  await context.addInitScript(() => { if (location.protocol === 'about:') return; if (!localStorage.getItem('livliv-stage:locale')) localStorage.setItem('livliv-stage:locale', 'zh-Hans'); localStorage.setItem('livliv-stage:coached', '1') })
   await context.route('**/*', async (route) => {
     const url = new URL(route.request().url())
     if (url.pathname === '/api/me') return route.fulfill({ json: plan === 'free' ? { signed_in: false } : { signed_in: true, email: 'member@example.test', points: 10, plan: 'plus', record_seconds: 300, record_mark: false } })

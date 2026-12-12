@@ -39,7 +39,8 @@ try {
   const origin = await serve()
   browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] })
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['camera', 'microphone'] })
-  await context.addInitScript(() => localStorage.setItem('livliv-stage:locale', 'zh-Hans'))
+  // not in the output window's first, blank document: opened with noopener, it has no origin and no storage
+  await context.addInitScript(() => { if (location.protocol !== 'about:') localStorage.setItem('livliv-stage:locale', 'zh-Hans') })
   await context.route('**/*', async (route) => {
     const url = new URL(route.request().url())
     if (url.pathname.startsWith('/fixture-ai/')) {

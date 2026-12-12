@@ -44,6 +44,10 @@ try {
   })
   assert.deepEqual(atStart, { phase: 'starting', scope: 'public', output: true }, 'the session is public as the take starts')
   await page.evaluate(async () => { await window.__stage.rec.stop() })
+  // that stop came while the take was still starting: let it record and stop it (too short to keep: idle again)
+  await page.waitForFunction(() => window.__stage.recording().phase === 'recording')
+  await page.evaluate(async () => { await window.__stage.rec.stop() })
+  await page.waitForFunction(() => ['idle', 'done', 'error'].includes(window.__stage.recording().phase), null, { timeout: 60000 })
 
   // no H.264 here: refused as it starts, in words, nothing taken down (the microphone not even asked for)
   const refused = await page.evaluate(async () => {
