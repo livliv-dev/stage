@@ -5,10 +5,15 @@
   </picture>
 </p>
 
-<h3 align="center">あなたの AI VTuber スタジオ</h3>
+<h3 align="center">たくさんの AI キャラクター、ひとつのステージ。</h3>
 
 <p align="center">
-  キャラクターに性格を設定すれば、数分であなたとおしゃべりしたり、そのまま配信したり。自分で演じることもできます。
+  キャラクター同士で、配信のコメントと、そしてあなたと会話します。配信も録画もでき、自分で演じることもできます。
+</p>
+
+<p align="center">
+  <a href="https://livliv.ai/stage"><img src="media/button-try-ja.svg" alt="ブラウザですぐ試す（キー不要）" height="44"></a>
+  <a href="https://github.com/livliv-dev/vtuber-stage/releases/latest"><img src="media/button-download-ja.svg" alt="デスクトップ版をダウンロード" height="44"></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">中文</a> · <b>日本語</b></p>
@@ -30,6 +35,8 @@ Stage を「何をしたいか」から組み立て直しました。[1.0 をダ
 - フェイストラッキング、OBS 出力、録画、ゲーム接続、Neuro SDK
 
 AI は自分のモデルの API キー（OpenAI、Qwen、DeepSeek など）、キー不要の[ローカルモデル](#キー不要のローカルモデル)、または livliv.ai アカウントで動きます。
+
+よくある質問と、ほかの AI VTuber プロジェクトとの違い：[よくある質問](docs/faq.ja.md)。
 
 ## 試してみる
 
@@ -61,6 +68,7 @@ AI は自分のモデルの API キー（OpenAI、Qwen、DeepSeek など）、�
 [Ollama](https://ollama.com) を入れてモデルを取得し（`ollama pull qwen3`）、「設定 → 接続 → テキストモデル」で「Ollama」を選び、モデルを選んで「保存」します。
 [LM Studio](https://lmstudio.ai) も使えます：ローカルサーバーを起動し、「その他」を選んで、APIエンドポイント
 `http://localhost:1234/v1` とモデル名を入力します。声も [Voicebox](https://voicebox.sh) にすれば、会話はこのコンピューターの外に出ません。
+Kokoro の声やブラウザでの使い方は [docs/local-models.ja.md](docs/local-models.ja.md) へ。
 
 <p align="center"><img src="media/editor.jpg" alt="Stage 1.0：Sena、Nana、Kai が同じステージに。Nana が話しているところ" width="720"></p>
 

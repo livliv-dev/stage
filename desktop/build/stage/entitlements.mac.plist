@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- LivLiv Stage signed with a Developer ID under the hardened runtime (electron-builder.stage.cjs): what it may still do.
+     JIT for Electron's JavaScript engine; the camera for face tracking and the microphone for lip sync and push to
+     talk (without these two, macOS gives a hardened app no camera or microphone and never asks). -->
+<plist version="1.0">
+  <dict>
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+    <key>com.apple.security.device.camera</key>
+    <true/>
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
+  </dict>
+</plist>

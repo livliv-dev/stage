@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="315" height="44" viewBox="0 0 315 44" role="img" aria-label="下载桌面版（macOS / Windows）">
+  <title>下载桌面版（macOS / Windows）</title>
+  <rect x="1" y="1" width="313" height="42" rx="22" fill="#ffffff" stroke="#3b7bf0" stroke-width="2"/>
+  <g transform="translate(20 15)"><path d="M6 0 V10 M1.5 6 L6 10.5 L10.5 6 M0 13.5 H12" stroke="#3b7bf0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="42" y="28" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="16" font-weight="600" fill="#3b7bf0">下载桌面版（macOS / Windows）</text>
+</svg>

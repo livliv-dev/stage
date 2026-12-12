@@ -5,10 +5,15 @@
   </picture>
 </p>
 
-<h3 align="center">你的 AI 虚拟主播工作室</h3>
+<h3 align="center">很多 AI 角色，同一个舞台。</h3>
 
 <p align="center">
-  给角色设定好性格，几分钟它就能和你聊天，或者直接开播。也可以自己来演。
+  它们互相聊天，也和弹幕、和你聊。可以直播、录成视频，也可以亲自上台演一个。
+</p>
+
+<p align="center">
+  <a href="https://livliv.ai/stage"><img src="media/button-try-zh.svg" alt="浏览器直接试，不用 key" height="44"></a>
+  <a href="https://github.com/livliv-dev/vtuber-stage/releases/latest"><img src="media/button-download-zh.svg" alt="下载桌面版（macOS / Windows）" height="44"></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>中文</b> · <a href="README.ja.md">日本語</a></p>
@@ -30,6 +35,8 @@ Stage 按「你来做什么」重新整理了一遍。[下载 1.0](https://githu
 - 面捕、OBS 输出、录视频、游戏连接和 Neuro SDK
 
 AI 可以用你自己的模型密钥（OpenAI、通义千问、DeepSeek 等），也可以用不需要密钥的[本机模型](#不用密钥的本机模型)，或者 livliv.ai 帐号。
+
+常见问题，以及 Stage 和其他 AI 虚拟主播项目有什么不同：[常见问题](docs/faq.zh-CN.md)。
 
 ## 试一试
 
@@ -57,7 +64,7 @@ AI 可以用你自己的模型密钥（OpenAI、通义千问、DeepSeek 等）�
 桌面版可以用你电脑上的模型，不需要任何密钥。装好 [Ollama](https://ollama.com)，下载一个模型（`ollama pull qwen3`），
 然后在「设置 → 连接 → 文字模型」里选「Ollama」，挑好模型，点「保存」。[LM Studio](https://lmstudio.ai) 也可以：
 打开它的本地服务器，选「其他」，填上接口地址 `http://localhost:1234/v1` 和模型名。声音再用 [Voicebox](https://voicebox.sh)，
-对话就完全不会离开你的电脑。
+对话就完全不会离开你的电脑。Kokoro 声音、浏览器里怎么用，见 [docs/local-models.zh-CN.md](docs/local-models.zh-CN.md)。
 
 <p align="center"><img src="media/editor.jpg" alt="Stage 1.0：Sena、Nana 和 Kai 同台，Nana 正在说话" width="720"></p>
 

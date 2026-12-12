@@ -5,10 +5,15 @@
   </picture>
 </p>
 
-<h3 align="center">Your AI VTuber Studio</h3>
+<h3 align="center">Many AI characters. One stage.</h3>
 
 <p align="center">
-  Give a character a personality, and in minutes it's chatting with you or streaming live. Or play it yourself.
+  They talk with each other, with your chat and with you. Stream it, record it, or step in and play one yourself.
+</p>
+
+<p align="center">
+  <a href="https://livliv.ai/stage"><img src="media/button-try-en.svg" alt="Try it in your browser — no key" height="44"></a>
+  <a href="https://github.com/livliv-dev/vtuber-stage/releases/latest"><img src="media/button-download-en.svg" alt="Download for macOS / Windows" height="44"></a>
 </p>
 
 <p align="center"><b>English</b> · <a href="README.zh-CN.md">中文</a> · <a href="README.ja.md">日本語</a></p>
@@ -30,6 +35,8 @@ Stage is reorganised around what you came to do. [Download 1.0](https://github.c
 - Face tracking, OBS output, recording, games and the Neuro SDK
 
 The AI runs on your own model key (OpenAI, Qwen, DeepSeek and more), a [local model](#local-models-no-key) with no key, or your livliv.ai account.
+
+Questions, and how Stage differs from other AI VTuber projects: [FAQ](docs/faq.md).
 
 ## Try it
 
@@ -60,7 +67,7 @@ In the desktop app, a model on your own computer works with no key. Install [Oll
 (`ollama pull qwen3`), then in **Settings → Connect → Text model** choose **Ollama**, pick the model and **Save**.
 [LM Studio](https://lmstudio.ai) works too: start its local server, choose **Other**, and enter `http://localhost:1234/v1`
 and the model's name. Add [Voicebox](https://voicebox.sh) for the voices, and nothing in the conversation leaves your
-computer.
+computer. More, with Kokoro voices and the browser: [docs/local-models.md](docs/local-models.md).
 
 <p align="center"><img src="media/editor.jpg" alt="Stage 1.0: Sena, Nana and Kai on stage, Nana saying a line" width="720"></p>
 

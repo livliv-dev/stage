@@ -12,6 +12,8 @@
   .note b { font-size: 12.5px; font-weight: 650; color: #7350aa; }
   .note p { margin: 0; font-size: 12px; line-height: 1.45; color: #4d5260; }
   .note p .k { color: #23252b; font-weight: 600; }
+  /* #signed: background-signed.png, for a build signed and notarised (electron-builder.stage.cjs): nothing to explain */
+  .signed .note { display: none; }
 </style></head>
 <body>
   <div class="top">
@@ -27,4 +29,5 @@
     <p>Not signed yet: open it once, then <span class="k">System Settings → Privacy &amp; Security → Open Anyway</span>.</p>
     <p>暂时没有签名：先打开一次，再到<span class="k">「系统设置 → 隐私与安全性 → 仍要打开」</span>。</p>
   </div>
+  <script>if (location.hash === '#signed') document.body.classList.add('signed')</script>
 </body></html>

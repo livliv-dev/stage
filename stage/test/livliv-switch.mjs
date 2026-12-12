@@ -270,7 +270,11 @@ try {
     assert.deepEqual(paid(), [], 'Space asks for nothing that takes points')
   }
   await space()
+  // the demo starts once its three are drawn (shell/demoStart.ts): it is playing before it is stopped here, as in
+  // start.mjs, or it would start after the stop on a slow machine
+  await page.waitForFunction(() => window.__stage.conversation().running, null, { timeout: testTimeout(60000) })
   await page.evaluate(async () => { window.__stage.talk.stop(); (await import('/src/brain.ts')).playDemo(false) })
+  await page.waitForFunction(() => !window.__stage.conversation().running, null, { timeout: testTimeout(20000) })
   await page.evaluate(async () => {
     (await import('/src/brain.ts')).setLivLiv({ text: false })
     const { store } = window.__stage
