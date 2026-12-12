@@ -14,6 +14,7 @@ import { tr } from './i18n'
 import { actors } from './actors'
 import { loadBrainConfig } from './brain'
 import { demoFor } from './demo'
+import { trialOn } from './trial'
 import { store, uid, type CharacterItem } from './scene'
 import { hush } from './speech'
 import { isOutput } from './link'
@@ -155,7 +156,7 @@ export const talk = {
    *  not one started after it */
   start(): (() => void) | null {
     if (conversation().running) return null
-    if (loadBrainConfig().kind === 'demo' && demoFor(voices())) talk.detach()
+    if (loadBrainConfig().kind === 'demo' && demoFor(voices()) && !trialOn()) talk.detach()
     set({ turns: 0 }); void startDuet(false)
     const mine = current()
     return () => { if (mine && current() === mine) talk.stop() }

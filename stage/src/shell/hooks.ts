@@ -6,6 +6,7 @@ import { characters, participants, store } from '../scene'
 import type { Zoom } from '../Stage'
 import { voiceRoute } from '../voiceApi'
 import { demoFor } from '../demo'
+import { trialOn } from '../trial'
 import { actors } from '../actors'
 import { imageGeometry, moveImage } from '../attachments'
 import { propSource } from '../propGeometry'
@@ -48,7 +49,7 @@ export function useShortcuts(keys: Keys) {
           // plays the free demo instead. Points pay for LivLiv's lines and for every line in a LivLiv voice
           const brain = loadBrainConfig()
           const paidVoice = brain.kind !== 'demo' && participants(store.get()).some((c) => c.lines === 'ai' && !c.muted && voiceRoute(c) === 'livliv')
-          if (brain.kind === 'demo') talk.start()
+          if (brain.kind === 'demo') { if (!trialOn()) talk.start() }
           else if (brain.kind === 'livliv') {
             if (demoFor(characters(store.get()))?.script.template === 'trio') void beginDemo()
             else K.say(tr("用积分的台词，请点按钮开始"))

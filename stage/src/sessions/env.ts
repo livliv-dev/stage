@@ -5,6 +5,7 @@ import { actors } from '../actors'
 import { loadBrainConfig } from '../brain'
 import { airiEngine } from '../brains/engines'
 import { demoPause, demoSpeaker } from '../demo'
+import { trialOn } from '../trial'
 import { isBlocked } from '../danmaku'
 import { chatHistory } from '../chatHistory'
 import { desktop } from '../desktopBridge'
@@ -24,6 +25,9 @@ import type { Env } from './runner'
 import { aheadStill, dropAhead, engineNow, followLines, interruptTurn, speakTurn, turnLimit } from './speak'
 import { conversation, set } from './state'
 
+/** the free trial (trial.ts): the stage's own order, and a short pause, as each line already waits on the site */
+const TRIAL_PACE = { speaker: () => null, pause: () => 0.4 }
+
 export const stageEnv: Env = {
   engine: airiEngine,
   follow: followLines,
@@ -32,7 +36,8 @@ export const stageEnv: Env = {
   set,
   cast: voices,
   talk: () => store.get().talk,
-  demo: () => loadBrainConfig().kind === 'demo' ? { speaker: () => demoSpeaker(voices(), conversation().lines), pause: () => demoPause(voices(), conversation().lines) } : null,
+  demo: () => loadBrainConfig().kind !== 'demo' ? null : trialOn() ? TRIAL_PACE
+    : { speaker: () => demoSpeaker(voices(), conversation().lines), pause: () => demoPause(voices(), conversation().lines) },
   inbox,
   wake,
   held: turnHeld,

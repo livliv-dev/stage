@@ -9,6 +9,7 @@ import { brainReady, isTooLong, loadBrainConfig, previousModelConfig } from '../
 import { chatHistory } from '../chatHistory'
 import { conversationContext, speechSegments } from '../chatContext'
 import { demoFor, demoSpeaker } from '../demo'
+import { trialLeft, trialOn } from '../trial'
 import { desktop } from '../desktopBridge'
 import { memory } from '../memory'
 import type { Chat } from '../danmaku'
@@ -31,8 +32,10 @@ import { sayEach } from './stream'
 import { bySentence as sentenceBySentence } from './voicing'
 import { brainNow } from './spend'
 
-/** the lines a 对谈 runs to: a prepared demo always reaches its ending, paid conversations keep the user's limit */
-export const turnLimit = () => linesFor(loadBrainConfig().kind === 'demo' ? demoFor(voices())?.script.lines.length : undefined, conversation().limit)
+/** the lines a 对谈 runs to: a prepared demo always reaches its ending, the free trial its lines left, paid
+ *  conversations keep the user's limit */
+export const turnLimit = () => loadBrainConfig().kind === 'demo' && trialOn() ? conversation().turns + (trialLeft() ?? 0)
+  : linesFor(loadBrainConfig().kind === 'demo' ? demoFor(voices())?.script.lines.length : undefined, conversation().limit)
 
 /** who the speaker shares the stage with: the other AI characters, the people (the characters you play, and you once
  *  you have spoken as yourself), who stands where from the left, and its part in the host order */
@@ -134,7 +137,8 @@ function makeAhead(run: Run) {
   const t = store.get().talk, last = conversation().lines.at(-1)
   if (conversation().mode !== 'conversation' || run.ahead || current() !== run || run.single || !last || inbox.has(YOURS) || conversation().turns >= turnLimit()) return
   const cfg = brainOf(run)
-  if (!brainReady(cfg) || (cfg.kind !== 'demo' && t.interrupt)) return
+  // the free trial makes none ahead: a line thrown away when you say something would be one of its lines
+  if (!brainReady(cfg) || (cfg.kind !== 'demo' && t.interrupt) || (cfg.kind === 'demo' && trialOn())) return
   const who = cfg.kind === 'demo' ? demoSpeaker(voices(), conversation().lines) : byOrder(store.get().talk, voices(), conversation().lines)
   if (!who) return
   if (who.lines !== 'ai') { pick(who.id); return }  // your turn is next: nothing to make, and it stays next

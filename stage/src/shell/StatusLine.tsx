@@ -11,6 +11,7 @@ import { useActiveSpeech, voiceRoute } from '../voiceApi'
 import { optionsOf } from './goals'
 import { startGoesOut } from './start'
 import { demoFor } from '../demo'
+import { useTrial } from '../trial'
 import { readiness } from './checks'
 import { useChecks } from './useChecks'
 import { SITE } from '../host'
@@ -26,7 +27,8 @@ export function StatusLine({ goal, partner, onModel, onVoice, onAudience, onChec
   const options = optionsOf(scene.talk, goal, partner)
   // the demo stays on after it has played (for 再看一次); with livliv.ai's text on, that is the model you have
   const livliv = useLivLiv()
-  const model = brain.kind === 'demo' ? (livliv.text ? SITE.name : tr('演示')) : !brainReady(brain) ? null : brain.kind === 'livliv' ? SITE.name : brain.model
+  const trial = useTrial(), inTrial = brain.kind === 'demo' && trial.on
+  const model = inTrial ? tr('免费试用') : brain.kind === 'demo' ? (livliv.text ? SITE.name : tr('演示')) : !brainReady(brain) ? null : brain.kind === 'livliv' ? SITE.name : brain.model
   // the demo's lines come with their own recorded voices
   const silent = brain.kind === 'demo' ? [] : ai.filter((c) => !c.muted && voiceRoute(c, speech) === 'none')
   // a conversation with the demo on is the demo: it counts its own lines
@@ -44,7 +46,7 @@ export function StatusLine({ goal, partner, onModel, onVoice, onAudience, onChec
       onClick={() => void talk.setScope(scope === 'private' ? 'public' : 'private')}>{tr(scope === 'public' ? '公开对话' : '私聊')}</button>
     {conv.running && (conv.mode === 'realtime'
       ? <button className="st-tag live" role="status" onClick={onRealtime}>{tr('实时通话中')}<b className="num">{`${conv.generations}/${conv.generationLimit}`}</b></button>
-      : <span className="st-tag live" role="status">{tr(conv.paused ? '已暂停' : conv.waitingAudience ? '等待弹幕' : conv.waitingInput ? '等你说话' : conv.thinking ? '正在思考' : '回应中')}<b className="num">{conv.mode === 'conversation' ? `${conv.turns}/${limit}` : `${conv.generations}/${conv.generationLimit}`}</b></span>)}
+      : <span className="st-tag live" role="status">{tr(conv.paused ? '已暂停' : conv.waitingAudience ? '等待弹幕' : conv.waitingInput ? '等你说话' : conv.thinking ? '正在思考' : '回应中')}<b className="num">{inTrial ? tr('还剩 {0} 句', trial.left ?? 0) : conv.mode === 'conversation' ? `${conv.turns}/${limit}` : `${conv.generations}/${conv.generationLimit}`}</b></span>)}
     {!conv.running && onChecklist && <ChecklistTag goal={goal} partner={partner} onChecklist={onChecklist} />}
   </div>
 }

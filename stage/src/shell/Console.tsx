@@ -2,9 +2,11 @@
 // button sends as the chat's start, and the topic in the start options), the start's three rows and its button; while
 // one runs, the topic stays above what you say; after the demo,
 // watching it again or 用你的模型重来一遍 (the checklist). Once started: what you say (as whom, typed, held to talk, or
-// hands-free while that is on), 跳过这句, 暂停, 结束, the transcript and the memory. Under both, the status line.
+// hands-free while that is on), 跳过这句, 暂停, 结束, the transcript and the memory. Under both, the status line. On
+// livliv.ai/stage, signed out, the demo's end offers the free trial (TrialBar), and in it what you type is a viewer's
+// message (up to 60 characters; no one to speak as, no memory).
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bot, LoaderCircle, MessagesSquare, Mic, Pause, Phone, Play, Send, SkipForward, Square } from 'lucide-react'
+import { LoaderCircle, MessagesSquare, Mic, Pause, Phone, Play, Send, SkipForward, Square } from 'lucide-react'
 import { tr } from '../i18n'
 import { useBrainConfig, useLivLiv } from '../brain'
 import { talk, useConversation } from '../conversation'
@@ -16,6 +18,8 @@ import { StartButton, StartRows } from './StartBar'
 import { optionsOf } from './goals'
 import { firstLineStart } from './start'
 import { StatusLine } from './StatusLine'
+import { TrialBar, TrialNote } from './TrialBar'
+import { useTrial } from '../trial'
 
 export type ConsoleProps = {
   goal: Goal; partner: boolean; optionsOpen: boolean
@@ -25,6 +29,7 @@ export type ConsoleProps = {
 
 export function Console({ goal, partner, optionsOpen, onOptions, onChecklist, onStart, onBlocked, onOwnModel, onModel, onVoice, onRoom, onRealtime, onLog, onMemory }: ConsoleProps) {
   const { scene } = useScene(), conv = useConversation(), ptt = usePtt(), livliv = useLivLiv(), speech = useActiveSpeech(), brain = useBrainConfig(), realtime = useRealtime()
+  const trial = useTrial(), inTrial = brain.kind === 'demo' && trial.on
   const hear = livliv.voice || asrReady(speech)
   useEffect(() => { if (ptt.automatic && !hear) stopHearing() }, [hear, ptt.automatic])
   const [mine, setMine] = useState(''), input = useRef<HTMLInputElement>(null), [first, setFirst] = useState('')
@@ -48,17 +53,14 @@ export function Console({ goal, partner, optionsOpen, onOptions, onChecklist, on
         call cards say why theirs stopped */}
     {!conv.running && !conv.error && !ptt.error && conv.ended && (conv.mode === 'chat' || conv.mode === 'conversation') && <p className="talk-err talk-note" role="status">{conv.ended}</p>}
     {conv.storageError && <p className="talk-err" role="alert">{conv.storageError}</p>}
+    <TrialNote />
   </>
   if (!conv.running) return <div className="console next" ref={measure} onPointerDown={(e) => e.stopPropagation()}>
     <div className="talkbar run-bar">
       {typed ? <input className="first-line" value={first} placeholder={tr('说点什么…')} aria-label={tr('你说的话')} onChange={(e) => setFirst(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && first.trim()) start() }} />
         : <input className="topic" value={scene.topic} placeholder={tr('话题，比如：周末去哪儿玩')} aria-label={tr('话题')} onChange={(e) => store.set({ topic: e.target.value })} />}
-      {brain.kind === 'demo' ? <>
-        <button className="primary" onClick={() => talk.start()}><Play size={14} />{tr('再看一次')}</button>
-        {/* after the demo: the same characters, with a model of one's own (its form, then the checklist and its start) */}
-        <button className="demo-own-model" onClick={onOwnModel}><Bot size={14} /><span>{tr('用你的模型重来一遍')}</span></button>
-      </> : <>
+      {brain.kind === 'demo' ? <TrialBar onOwnModel={onOwnModel} /> : <>
         <StartRows goal={goal} partner={partner} open={optionsOpen} onToggle={onOptions} />
         <StartButton goal={goal} partner={partner} onStart={start} onBlocked={onBlocked} />
         {goal === 'chat' && <button className="icon" title={tr('实时通话')} aria-label={tr('实时通话')} onClick={onRealtime}><Phone size={15} /></button>}
@@ -76,10 +78,10 @@ export function Console({ goal, partner, optionsOpen, onOptions, onChecklist, on
     {/* the topic stays at hand: the next line is made with it (a call takes it when it starts) */}
     {!inRealtime && <div className="talkbar run-bar topic-bar"><input className="topic" value={scene.topic} placeholder={tr('话题，比如：周末去哪儿玩')} aria-label={tr('话题')} onChange={(e) => store.set({ topic: e.target.value })} /></div>}
     <div className={`talkbar say-bar${conv.waiting ? ' waiting' : ''}`}>
-      {(yours.length > 0 || conv.mode === 'conversation') && <select className="as" value={as} aria-label={tr('以谁的身份说')} disabled={!!conv.waiting} onChange={(e) => talk.setAs(e.target.value)}>
+      {!inTrial && (yours.length > 0 || conv.mode === 'conversation') && <select className="as" value={as} aria-label={tr('以谁的身份说')} disabled={!!conv.waiting} onChange={(e) => talk.setAs(e.target.value)}>
         {yours.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}<option value="narrator">{tr('旁白')}</option>
       </select>}
-      <input ref={input} value={mine} disabled={closed} aria-label={tr('你说的话')} placeholder={tr(ptt.phase === 'listening' ? ptt.automatic ? '正在听，停顿后自动发送' : '正在听，松开就说出去' : ptt.phase === 'recognizing' ? '正在识别…' : conv.waiting ? '轮到你了' : '说点什么…')} onChange={(e) => { setMine(e.target.value); pttClear() }}
+      <input ref={input} value={mine} disabled={closed} aria-label={tr('你说的话')} maxLength={inTrial ? 60 : undefined} placeholder={tr(inTrial ? '对他们说点什么…' : ptt.phase === 'listening' ? ptt.automatic ? '正在听，停顿后自动发送' : '正在听，松开就说出去' : ptt.phase === 'recognizing' ? '正在识别…' : conv.waiting ? '轮到你了' : '说点什么…')} onChange={(e) => { setMine(e.target.value); pttClear() }}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) void send() }} />
       <button className="icon" title={tr('说')} aria-label={tr('说')} disabled={!mine.trim() || closed} onClick={() => void send()}><Send size={15} /></button>
       {!ptt.automatic && <button className={`hold mic ${ptt.phase}`} aria-label={tr('按住说话')} disabled={!hear || inRealtime || ptt.phase === 'recognizing'} style={{ ['--level' as string]: ptt.level }}
@@ -93,7 +95,7 @@ export function Console({ goal, partner, optionsOpen, onOptions, onChecklist, on
       {conv.paused ? <button onClick={talk.resume} disabled={inRealtime && realtime.phase === 'connecting'}><Play size={14} />{tr('继续')}</button> : <button onClick={talk.pause} disabled={inRealtime && realtime.phase === 'connecting'}><Pause size={14} />{tr('暂停')}</button>}
       <button className="danger" onClick={() => { pttCancel(); talk.stop() }}><Square size={13} />{tr('结束')}</button>
       <button className="icon" title={tr('对话记录')} aria-label={tr('对话记录')} onClick={onLog}><MessagesSquare size={16} />{conv.lines.length > 0 && <em>{conv.lines.length}</em>}</button>
-      <button className="console-memory" onClick={onMemory}>{tr('记忆')}</button>
+      {!inTrial && <button className="console-memory" onClick={onMemory}>{tr('记忆')}</button>}
     </div>
     {ptt.automatic && <p className="handsfree-status" role="status">{tr(conv.paused ? '已暂停收音' : '免按键 · Esc 关闭')}</p>}
     {status}
