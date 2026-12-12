@@ -301,6 +301,9 @@ export class Actor {
   }
   private followedAt = performance.now()
 
+  /** the model again, after it failed to load (a download that broke off): the demo card's 重试 (shell/demoStart.ts) */
+  reload() { if (this.status !== 'error' || this.disposed) return; this.model = ''; void this.sync(this.item) }
+
   async sync(item: CharacterItem) {
     const gazeChanged = item.gaze !== this.item.gaze
     const mutedChanged = item.muted !== this.item.muted
@@ -339,7 +342,7 @@ export class Actor {
       else this.rest()
     } catch (e) {
       if ((e as Error).name === 'AbortError' || this.disposed) return
-      this.status = 'error'; this.error = refused(e, this.format)
+      this.status = 'error'; this.error = refused(e, this.format, ref.type === 'url')
       if (crowdedOut(e, this)) crowd(this.item.id)
     }
     changed()

@@ -31,7 +31,7 @@ export function RealtimePanel({ onClose, onSettings }: { onClose: () => void; on
         <div><b>{tr('实时通话服务')}</b><span>{settings.provider === 'openai' ? 'OpenAI Realtime' : tr('阿里云百炼')} · {settings.model}</span></div>
         <button className="link" onClick={onSettings}>{tr('去「设置 → 连接」')}</button>
       </div> : <button className="link" onClick={onSettings}>{tr('去「设置 → 连接」')}</button>}
-      {active ? <p className="live-status" role="status">{tr(conversation.scope === 'public' ? '公开记忆' : '私聊')} · {tr((microphone.muted || !microphone.volume) && state.phase === 'listening' ? '麦克风已静音' : label)}</p> : <fieldset className="realtime-fields" disabled={conversation.running}>
+      {active ? <p className="live-status" role="status">{tr(conversation.scope === 'public' ? '公开对话' : '私聊')} · {tr((microphone.muted || !microphone.volume) && state.phase === 'listening' ? '麦克风已静音' : label)}</p> : <fieldset className="realtime-fields" disabled={conversation.running}>
         {/* what the call is about: it takes the topic when it starts */}
         <label className="field"><span>{tr('话题')}</span><input value={scene.topic} placeholder={tr('话题，比如：周末去哪儿玩')} onChange={(event) => store.set({ topic: event.target.value })} /></label>
         <label className="field"><span>{tr('通话角色')}</span><select aria-label={tr('通话角色')} value={target?.id ?? ''} onChange={(event) => setCharacter(event.target.value)}>{cast.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>

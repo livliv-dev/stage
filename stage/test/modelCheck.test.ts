@@ -73,3 +73,8 @@ test('the canvas says the same for a LivLiv package the player refuses', () => {
   assert.equal(refused(new LivLivError('newer-format', 'x')), '这个模型需要更新版本的 Stage')
   assert.equal(refused(new Error('plain')), 'plain')
 })
+
+test('a character read from an address that comes short was downloaded badly: never 请重新从 LivLiv 导出', () => {
+  for (const code of ['missing-file', 'invalid', 'unreachable', 'http'] as const) assert.equal(refused(new LivLivError(code, 'x'), 'livliv', true), '这个角色没能下载完整，请检查网络后重新加载', code)
+  assert.equal(refused(new LivLivError('newer-format', 'x'), 'livliv', true), '这个模型需要更新版本的 Stage', 'what isn\'t about the download reads as before')
+})

@@ -28,6 +28,8 @@
 html, body, #root { margin: 0; height: 100%; }
 body { background: var(--bg); color: var(--fg); font: 14px/22px var(--font); -webkit-font-smoothing: antialiased; overflow: hidden; }
 button, input, select, textarea { font: inherit; color: inherit; }
+/* Japanese lines break between phrases (フェイス／再生), not inside a word; one longer than its box still breaks */
+:lang(ja) { word-break: auto-phrase; line-break: strict; overflow-wrap: anywhere; }
 kbd { font: 12px var(--font); color: var(--fg-3); margin-left: auto; padding-left: 12px; }
 
 .app { position: fixed; inset: 0; }
@@ -435,6 +437,13 @@ button.rec.live .rec-dot { background: #fff; animation: blink 1.2s ease-in-out i
 .crowd-notice p { margin: 0; display: flex; gap: 8px; max-width: 640px; padding: 8px 14px; background: var(--panel); border: 1px solid var(--line);
   border-radius: 12px; box-shadow: var(--shadow); font-size: 13px; line-height: 20px; color: var(--fg); pointer-events: auto; }
 .crowd-notice svg { flex: none; margin-top: 3px; color: var(--error); }
+/* the demo's three loading (shell/Overlays.tsx DemoLoading): the same place, while the start page that began it is gone */
+.demo-loading { position: absolute; top: 64px; display: flex; justify-content: center; pointer-events: none; z-index: var(--z-panel); }
+.demo-loading p { margin: 0; display: flex; align-items: center; gap: 8px; max-width: 640px; padding: 8px 14px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; box-shadow: var(--shadow); font-size: 13px; line-height: 20px; color: var(--fg); pointer-events: auto; }
+.demo-loading p.failed { padding-right: 6px; }
+.demo-loading p.failed > svg { flex: none; color: var(--error); }
+.demo-loading .icon { width: 24px; height: 24px; }
 /* a newer release of the desktop app (shell/UpdateNote.tsx): small, at the top of the stage beside the right panel */
 .update-note { position: absolute; top: 64px; display: flex; align-items: center; gap: 8px; max-width: 440px; padding: 4px 4px 4px 12px; background: var(--panel);
   border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); font-size: 13px; line-height: 20px; color: var(--fg); z-index: var(--z-panel); }
@@ -871,6 +880,9 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 
 .driver-choices .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .driver-choices .seg button { padding: 6px 4px; min-width: 0; white-space: normal; text-wrap: balance; line-height: 1.4; }
+/* in Japanese each input is as wide as its name, in rows: a name like フェイストラッキング has no place to break */
+:lang(ja) .driver-choices .seg { display: flex; }
+:lang(ja) .driver-choices .seg button { white-space: nowrap; padding-inline: 8px; }
 .gamepad-panel { min-width: 0; }
 .section .gamepad-panel { padding: 12px 0; border: 0; }
 .pad-axis-preview { display: grid; gap: 5px; margin: 10px 0 14px; }

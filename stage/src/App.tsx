@@ -49,7 +49,7 @@ import { Rail, AddCharacter } from './shell/Rail'
 import { Cast, SoloStatus } from './shell/Cast'
 import { ShowControls } from './shell/ShowControls'
 import { RecordCard } from './shell/RecordCard'
-import { AgeDialog, ContextMenu, CrowdNotice, Help, Kept } from './shell/Overlays'
+import { AgeDialog, ContextMenu, CrowdNotice, DemoLoading, Help, Kept } from './shell/Overlays'
 import { handleStageDrop } from './shell/dropFiles'
 import './chat.css'
 import './shell/shell.css'
@@ -292,6 +292,7 @@ export default function App() {
         <TopBar onTemplate={template} onGoal={(g) => void pickGoal(g, false, true)} onDesktop={openDesktopNotice} />
         <CrowdNotice insets={insets} />
         {noticeShown && <DesktopNotice />}
+        <DemoLoading insets={insets} />
         <UpdateNote insets={insets} />
         <Rail folded={leftFolded} onFold={foldLeft} />
         {((pop === 'start' && (scene.items.length > 0 || blankScene === scene.id)) || (narrow && !scene.items.length && !pop && blankScene !== scene.id)) && <div className="start-overlay"><StartPage onGoal={(g, p) => void pickGoal(g, p)} onTemplate={template} onAdd={() => ui.setPop('add')} onClose={() => ui.setPop(null)} /></div>}

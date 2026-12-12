@@ -89,7 +89,8 @@ export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false }: {
           </span>
         </div>
       )}
-      {edit && !scene.items.length && <div className="empty" style={{ left: insets.left, right: insets.right, top: insets.top, bottom: insets.bottom }}>{empty}</div>}
+      {/* the start page centred on the canvas, not on the room with the canvas's caption under it */}
+      {edit && !scene.items.length && <div className="empty" style={{ left: insets.left, right: insets.right, top: insets.top, bottom: insets.bottom + foot }}>{empty}</div>}
     </div>
   )
 }

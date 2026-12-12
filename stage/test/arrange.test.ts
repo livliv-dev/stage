@@ -29,6 +29,17 @@ test('a tall stage: rows of two, as large as fit, the back rows higher and drawn
   assert.equal(new Set(three.map((c) => c.y + c.h)).size, 2, 'three: a row of two behind one')
 })
 
+test('a tall stage keeps each character\'s own subtitles right after it in the list; others stay where they were', () => {
+  const people = [person('a', 0), person('b', 300), person('c', 600)], top = bubble('all')
+  const items = [people[0], bubble('a'), people[1], bubble('b'), people[2], bubble('c'), top]
+  const ids = arrange(stage(1080, 1920, items)).map((i) => i.id)
+  assert.equal(ids.length, items.length)
+  assert.deepEqual(ids.filter((id) => !id.startsWith('b-')), cast(arrange(stage(1080, 1920, items))).map((c) => c.id))
+  for (const p of people) assert.equal(ids[ids.indexOf(p.id) + 1], 'b-' + p.id, `${p.id}'s subtitles right after it`)
+  assert.equal(ids.at(-1), 'b-all', 'a subtitle of no one character stays on top')
+  assert.notDeepEqual(ids.filter((id) => !id.startsWith('b-')), ['a', 'b', 'c'], 'the back row is drawn first (the order changed)')
+})
+
 test('a wide stage keeps one row, in the order the characters are drawn', () => {
   const people = [person('b', 600), person('a', 0), person('c', 300)], placed = cast(arrange(stage(1920, 1080, people)))
   assert.deepEqual(placed.map((c) => c.id), ['b', 'a', 'c'], 'drawing order kept')

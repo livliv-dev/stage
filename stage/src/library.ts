@@ -4,7 +4,7 @@ import { tr } from './i18n'
 // from LivLiv: its folder, or the zip as downloaded, kept in this browser afterwards (vault.ts) and placed again from
 // there.
 import { localModels, readExprModes, uid, type ExprMode, type ModelRef } from './scene'
-import { cardOf, local, sampleUrl, SAMPLES, type Card as SampleCard } from './samples'
+import { cardOf, local, sampleUrl, SAMPLES, tagsOf, wordsOf, type Card as SampleCard } from './samples'
 import { api, signedIn } from './livliv'
 import { keep, type Kept } from './vault'
 import type { PngSlot } from './bodies/png'
@@ -12,7 +12,8 @@ import { checkModel, checkPackage, checkPicture, checkVrm, modelJsonOf } from '.
 
 /** label: how the picker names it (when two share a name); live: how it goes live, as its page on the site sets it;
  *  unsaved: imported, on the stage from memory, but not kept in this browser (vault.ts keep): gone after a reload */
-export type Pick = { name: string; persona: string; model: ModelRef; thumb?: string; label?: string; id?: string; card?: SampleCard; live?: LiveSettings; unsaved?: true }
+/** traits: a featured character's tags in the interface's language, for the search */
+export type Pick = { name: string; persona: string; model: ModelRef; thumb?: string; label?: string; id?: string; card?: SampleCard; live?: LiveSettings; unsaved?: true; traits?: string[] }
 
 /** an import kept in this browser for next time: whether it was (unsaved, as Pick says, when not) */
 async function keepHere(k: Kept, files: Map<string, Blob>): Promise<{ unsaved?: true }> {
@@ -52,7 +53,8 @@ const persona = (c: { tagline?: string; tags?: string[] }) => [c.tagline, c.tags
 const FEATURED: Record<string, number> = { d03ft: 0, k01: 1, v04: 2 }
 /** Featured characters first; keep the rest of the bundled library available. */
 export const samples = (): Pick[] => [...SAMPLES].sort((a, b) => (FEATURED[a.id] ?? 3) - (FEATURED[b.id] ?? 3)).map((s) => ({
-  id: s.id, name: s.name, persona: s.persona || persona(s), card: cardOf(s), model: { type: 'url', url: sampleUrl(s.id) }, thumb: `${sampleUrl(s.id)}avatar.webp`,
+  id: s.id, name: s.name, persona: wordsOf(s).persona || persona({ tagline: wordsOf(s).tagline, tags: tagsOf(s) }), card: cardOf(s), traits: tagsOf(s),
+  model: { type: 'url', url: sampleUrl(s.id) }, thumb: `${sampleUrl(s.id)}avatar.webp`,
   label: s.refined ? tr("{0} · 精修", s.name) : s.name,
 }))
 

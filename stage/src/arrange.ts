@@ -42,16 +42,29 @@ export function arrange<I extends Box>(s: Stage<I>): I[] {
       placed.set(c.id, { ...c, w, h, x: Math.round(cx - w / 2), y: H - h }); room.set(c.id, n > 1 ? step : W)
     })
   }
-  // back rows drawn first: the characters take the places in the list the characters had, in drawing order
-  let next = 0
-  return s.items.map((i) => {
-    if (i.kind === 'character') return drawn ? placed.get(drawn[next++].id)! : placed.get(i.id) ?? i
+  const fit = (i: I) => {
     if (i.kind !== 'subtitle') return i
     const b = i as I & Bubble, c = placed.get(b.of)
     if (!c) return i
     const size = Math.max(24, Math.min(48, Math.round(34 * c.h / (1080 * 0.78))))
     const bw = Math.round(Math.min(c.w * 1.1, room.get(c.id)! * 0.98, W * 0.9)), bh = Math.round(c.h * 0.2)
     return { ...b, w: bw, h: bh, size, x: Math.round(Math.min(Math.max(0, c.x + (c.w - bw) / 2), W - bw)), y: Math.round(Math.max(H * 0.05, c.y - bh * 0.4)) }
+  }
+  // a character's own subtitles right after it in the list (as the templates add them) go with it, so the layers stay
+  // in pairs; others stay where they are
+  const own = new Map<string, I[]>(), carried = new Set<I>()
+  s.items.forEach((i, at) => {
+    if (i.kind !== 'character') return
+    const run: I[] = []
+    for (const n of s.items.slice(at + 1)) { if (n.kind !== 'subtitle' || (n as I & Bubble).of !== i.id) break; run.push(n) }
+    own.set(i.id, run); run.forEach((n) => carried.add(n))
+  })
+  // back rows drawn first: the characters (with their own subtitles) take the places in the list the characters had,
+  // in drawing order
+  let next = 0
+  return s.items.flatMap((i) => {
+    if (i.kind === 'character') { const c = drawn ? drawn[next++] : i; return [placed.get(c.id) ?? c, ...own.get(c.id)!.map(fit)] }
+    return carried.has(i) ? [] : [fit(i)]
   })
 }
 

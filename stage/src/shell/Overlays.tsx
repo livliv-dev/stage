@@ -1,12 +1,13 @@
 // Small overlays of the editor: a panel kept while a form it opened is in front, the notice when the stage has more
 // characters than it can draw, the keys card, the right-click menu, and the site's age question.
 import type { ReactNode } from 'react'
-import { CircleAlert, X } from 'lucide-react'
+import { CircleAlert, LoaderCircle, X } from 'lucide-react'
 import { store, useScene } from '../scene'
 import type { Insets, MenuAt } from '../Stage'
 import { ROOM, useCrowded } from '../contexts'
 import { tr } from '../i18n'
 import { features } from '../core/platform'
+import { closeDemoLoad, retryDemo, useDemoLoad } from './demoStart'
 
 /** a panel kept as it was while a settings form it opened is in front (App: back) */
 export function Kept({ on, children }: { on: boolean; children: ReactNode }) {
@@ -23,6 +24,21 @@ export function CrowdNotice({ insets }: { insets: Insets }) {
       <p><CircleAlert size={15} />{features.shell
         ? tr("角色太多，最多显示约 {0} 个，请隐藏一些", ROOM)
         : tr("角色太多，浏览器最多显示约 {0} 个，请隐藏一些", ROOM)}</p>
+    </div>
+  )
+}
+
+/** the demo while its three load (demoStart.ts), over the top of the stage: how many are drawn, then gone as it
+ *  starts; or why it didn't start, with 重试 */
+export function DemoLoading({ insets }: { insets: Insets }) {
+  const load = useDemoLoad()
+  if (load.phase === 'idle') return null
+  return (
+    <div className="demo-loading" role={load.phase === 'failed' ? 'alert' : 'status'} style={{ left: insets.left + 16, right: insets.right + 16 }}>
+      {load.phase === 'loading'
+        ? <p><LoaderCircle size={15} className="spin" />{tr('载入角色 {0}/{1}', load.ready, load.of)}</p>
+        : <p className="failed"><CircleAlert size={15} /><span>{load.error}</span><button className="link" onClick={retryDemo}>{tr('重试')}</button>
+          <button className="icon" aria-label={tr('关闭')} onClick={closeDemoLoad}><X size={14} /></button></p>}
     </div>
   )
 }

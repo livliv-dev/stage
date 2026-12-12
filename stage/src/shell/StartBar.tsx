@@ -15,6 +15,7 @@ import { CONTROLS, controlOf, controlSettings } from '../workflow'
 import { AUDIENCES, YOUS, optionsOf, startLabel, youHint, type StartOptions } from './goals'
 import { firstLineStart, modelFirst, planNow } from './start'
 import { chatSourceOn, liveSetup, useLiveSetup, warmupFor } from './liveSetup'
+import { useDemoLoad } from './demoStart'
 
 /** the start's name: 设置模型 while the start would have to ask for a model first (start.ts modelFirst), the goal's
  *  own (开始聊天, 开录…) once there is one; null where a goal has no start of its own */
@@ -27,7 +28,9 @@ export function useStartLabel(goal: Goal, partner: boolean): string | null {
 export function StartButton({ goal, partner, onStart, onBlocked }: { goal: Goal; partner: boolean; onStart: () => void; onBlocked?: (reason: string) => void }) {
   const { scene } = useScene(), conv = useConversation(), options = optionsOf(scene.talk, goal, partner), label = useStartLabel(goal, partner)
   const rec = useRecording().phase, recordingNow = rec === 'starting' || rec === 'recording'
-  if (!label) return null
+  // while the demo loads its card says so: no 设置模型 for a demo that needs none
+  const demoLoading = useDemoLoad().phase === 'loading'
+  if (!label || demoLoading) return null
   const plan = planNow(goal, options), blocked = 'blocked' in plan ? plan.blocked : ''
   return <button className={`primary start-button${blocked ? ' blocked' : ''}`} disabled={conv.running || (label === '设置模型' && recordingNow)} title={blocked ? tr(blocked) : label === '设置模型' && recordingNow ? tr('正在录制，停止后再设置文字模型') : undefined}
     onClick={() => { if (blocked) onBlocked?.(blocked); else onStart() }}><Play size={14} />{tr(label)}</button>

@@ -90,7 +90,7 @@ try {
   // the same conversation as before, nothing recorded
   for (const [label, expected] of [['AI 来开播', { text: '开播', kind: 'live', out: true }], ['和角色聊天', { text: '开始聊天', kind: 'chat' }],
     ['做一段视频', { text: '开录', kind: 'conversation', out: true, records: true }], ['双人聊天', { text: '开始', kind: 'conversation' }],
-    ['你和 AI 搭档', { text: '开始聊天', kind: 'chat' }], ['三人闲聊', { text: '开始', kind: 'conversation' }], ['我来演', null], ['空白舞台', null]]) {
+    ['三人闲聊', { text: '开始', kind: 'conversation' }], ['我来演', null], ['空白舞台', null]]) {
     await page.locator('.topbar').getByRole('button', { name: '模板' }).click()
     await page.locator('.topbar .dropdown .item').filter({ hasText: label }).click()
     await page.waitForFunction((name) => window.__stage.store.get().name === name, label === '空白舞台' ? '未命名舞台' : label)

@@ -10,6 +10,7 @@ import { QUALITIES, setQuality, useQuality, type Quality } from './quality'
 import { LANGUAGES, setLocale, tr, useLocale, type Locale } from './i18n'
 import { ResetPreferences } from './ResetPreferences'
 import { appUpdate, useAppUpdate } from './appUpdate'
+import { SITE } from './host'
 
 /** stage/package.json's version, set by vite.config.ts */
 declare const __STAGE_VERSION__: string
@@ -46,7 +47,7 @@ export function GeneralPanel({ onDesktop, onResetLayout }: { onDesktop?: () => v
         <p className="hint">{tr("每天在 GitHub 上看一次有没有新版本，只给出下载页的链接，不会自己下载或安装。")}</p></>}
       <span className="about-player">{tr("由 LivLiv Player 驱动")}</span>
       <p className="about-legal">© LivLiv (livliv.ai)<br />{tr("代码采用 Apache 2.0 许可，精选角色另有自己的许可。")}</p>
-      <div className="about-links">{onDesktop && <button className="link" onClick={onDesktop}>{tr("桌面版")}</button>}<a href="https://livliv.ai" target="_blank" rel="noopener noreferrer">livliv.ai<ExternalLink size={12} /></a><a href={REPO} target="_blank" rel="noopener noreferrer">{tr("项目源码")}<ExternalLink size={12} /></a><a href={`${REPO}/blob/main/stage/public/characters/LICENSE.md`} target="_blank" rel="noopener noreferrer">{tr("角色许可")}<ExternalLink size={12} /></a><a href={`${import.meta.env.BASE_URL}licenses/THIRD-PARTY-NOTICES.txt`} target="_blank" rel="noopener noreferrer">{tr("第三方许可")}<ExternalLink size={12} /></a><a href="https://github.com/livliv-dev/player" target="_blank" rel="noopener noreferrer">LivLiv Player<ExternalLink size={12} /></a></div>
+      <div className="about-links">{onDesktop && <button className="link" onClick={onDesktop}>{tr("桌面版")}</button>}<a href={SITE.url} target="_blank" rel="noopener noreferrer">{SITE.name}<ExternalLink size={12} /></a><a href={REPO} target="_blank" rel="noopener noreferrer">{tr("项目源码")}<ExternalLink size={12} /></a><a href={`${REPO}/blob/main/stage/public/characters/LICENSE.md`} target="_blank" rel="noopener noreferrer">{tr("角色许可")}<ExternalLink size={12} /></a><a href={`${import.meta.env.BASE_URL}licenses/THIRD-PARTY-NOTICES.txt`} target="_blank" rel="noopener noreferrer">{tr("第三方许可")}<ExternalLink size={12} /></a><a href="https://github.com/livliv-dev/player" target="_blank" rel="noopener noreferrer">LivLiv Player<ExternalLink size={12} /></a></div>
     </section>
   </div>
 }

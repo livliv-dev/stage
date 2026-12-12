@@ -16,7 +16,8 @@ export const TEMPLATES = [
 export type TemplateId = (typeof TEMPLATES)[number]['id']
 /** the templates offered beside the goals (the start page's 其他模板, the Templates menu under the goals): the goals
  *  stand for the others (我来演 → 面捕出镜, AI 来开播 → its own) */
-export const OTHER_TEMPLATES: readonly TemplateId[] = ['duo', 'cohost', 'trio', 'blank']
+// cohost is what 我来演's 加一个 AI 搭档 builds (App.tsx pickGoal): offered there only, not twice under two names
+export const OTHER_TEMPLATES: readonly TemplateId[] = ['duo', 'trio', 'blank']
 const withStart = (talk: Talk, id: TemplateId): Talk => {
   const start = (TEMPLATES.find((t) => t.id === id) as { start?: StartKind } | undefined)?.start
   return start ? { ...talk, start } : talk

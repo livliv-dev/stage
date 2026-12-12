@@ -17,7 +17,7 @@ import { desktopFetch, Unreachable, unreachable } from './request'
 import type { Emotion, StreamingVoice } from './core/lines'
 import { store, uid, type CharacterItem } from './scene'
 import { SAMPLES } from './samples'
-import { signInUrl } from './host'
+import { SITE, signInUrl } from './host'
 import { features } from './core/platform'
 import { lostKey, readSecret, writeSecret } from './core/secrets'
 import { systemVoiceFor, type Voiced } from './core/systemVoice'
@@ -61,7 +61,7 @@ const keep = (t: string) => { try { void writeSecret(TOKEN, t) } catch { /* priv
 export async function api(url: string, init: RequestInit = {}) {
   const t = token(), headers = new Headers(init.headers)
   if (t) headers.set('Authorization', `Bearer ${t}`)
-  try { return await desktopFetch(url, { ...init, headers }) } catch (error) { throw unreachable(error, 'livliv.ai', init.signal) }
+  try { return await desktopFetch(url, { ...init, headers }) } catch (error) { throw unreachable(error, SITE.name, init.signal) }
 }
 const post = (url: string, body: unknown, signal?: AbortSignal) =>
   api(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal })
@@ -259,7 +259,7 @@ export async function voiceLine(mid: string | null, text: string, emotion: Emoti
   if (typeof r.points === 'number') set({ points: r.points })
   const said = r.lines?.[0]
   if (!said?.audio) throw new Error(tr("这句没有配出声音"))
-  const a = await desktopFetch(said.audio, { signal }).catch((error: unknown) => { throw unreachable(error, 'livliv.ai', signal) })
+  const a = await desktopFetch(said.audio, { signal }).catch((error: unknown) => { throw unreachable(error, SITE.name, signal) })
   if (!a.ok) throw new Error(tr("这句没有配出声音"))
   const blob = await a.blob()
   return { blob, seconds: await length(blob), expression: said.expression ?? null }

@@ -2,6 +2,7 @@ import { tr } from './i18n'
 import { Check, ExternalLink, LoaderCircle, Sparkles, UserPlus, Volume2, Zap } from 'lucide-react'
 import { cancelConnect, connect, logout, openConnect, useAccount } from './livliv'
 import { features } from './core/platform'
+import { SITE } from './host'
 
 const BENEFITS = [
   { icon: UserPlus, tone: 'peach', title: '带入云端角色', hint: '把你在 livliv.ai 的角色加入舞台。' },
@@ -13,7 +14,7 @@ export function AccountPanel({ onAdd }: { onAdd: () => void }) {
   return <section className="account account-panel">
     <div className="account-hero">
       <span className="account-spark" aria-hidden="true"><Sparkles size={24} /></span>
-      <span className="account-site">livliv.ai</span>
+      <span className="account-site">{SITE.name}</span>
       <h3>{tr("你的角色，来 Stage 同台")}</h3>
       {account.status === 'in' && <span className="account-connected"><Check size={12} />{tr("已连接")}</span>}
     </div>

@@ -77,7 +77,7 @@ try {
   const during = await conv()
   assert.notEqual(during.sessionId, privateSession, 'the public record is another conversation')
   assert.ok(!during.lines.some((line) => line.includes('今天有点累')), 'no private line stays on show')
-  assert.equal((await tag.innerText()).trim(), '公开记忆'); assert.equal(await tag.isDisabled(), true)
+  assert.equal((await tag.innerText()).trim(), '公开对话'); assert.equal(await tag.isDisabled(), true)
   assert.equal(await page.evaluate(() => window.__stage.talk.setScope('private')), false, 'private can not be chosen while recording')
   const publicRequest = await send('大家好，这段在录像。')
   assert.doesNotMatch(publicRequest, new RegExp(SECRET), 'no private memory reaches the model while recording')
@@ -103,7 +103,7 @@ try {
   // a session started while an output is on starts public: 对谈 while recording
   await page.evaluate(async () => { await window.__stage.rec.start({ mic: false, talk: false }) })
   await page.waitForFunction(() => window.__stage.recording().phase === 'recording')
-  assert.equal((await tag.innerText()).trim(), '公开记忆')
+  assert.equal((await tag.innerText()).trim(), '公开对话')
   const before = calls.length
   await page.evaluate(() => window.__stage.talk.start())
   await page.waitForFunction(() => window.__stage.conversation().running)

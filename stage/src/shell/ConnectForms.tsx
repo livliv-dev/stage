@@ -22,7 +22,7 @@ const modelDrafts = new Map<string, Pick<ModelConfig, 'base' | 'key' | 'model'>>
 const speechDrafts = new Map<string, Pick<SpeechApi, 'base' | 'key' | 'model' | 'voice' | 'asr'>>()
 
 /** under each key field: where the key is kept, and that what is said goes to the service chosen */
-const KeyHint = () => <p className="hint key-hint">{tr(features.shell ? '密钥只存在这台电脑上，由系统加密。台词和语音会发给你选的服务' : '密钥存在这个浏览器里，没有加密。台词和语音会发给你选的服务')}</p>
+const KeyHint = () => <p className="hint key-hint">{tr(features.shell ? '密钥只存在这台电脑上，由系统加密。台词和语音会发给你选的服务，费用由这家服务按用量收取。' : '密钥存在这个浏览器里，没有加密。台词和语音会发给你选的服务，费用由这家服务按用量收取。')}</p>
 
 /** your own model for the AI characters' lines (a preset, or any OpenAI-compatible API), or the demo (one more option
  *  in the row). onPick: what is chosen now, saved or not. own: opened to leave the demo, so the demo isn't the one

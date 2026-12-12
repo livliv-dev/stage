@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { detectLocale, getLocale, setLocale, tr, LANGUAGES } from '../src/i18n'
+import { detectLocale, getLocale, setLocale, setSiteName, tr, LANGUAGES } from '../src/i18n'
 import { messages } from '../src/locales/messages'
 import { readTuning, defaultTuning } from '../src/tuning'
 
@@ -28,4 +28,15 @@ test('imported player settings use public defaults and bounded values', () => {
 test('what a voice service says about itself, under its row, is translated', async () => {
   const { SPEECH_PROVIDERS } = await import('../src/speechProviders')
   for (const p of SPEECH_PROVIDERS) if (p.note) assert.ok(messages[p.note], `${p.id}'s note`)
+})
+
+test('the site build names the site it is served by where a message says livliv.ai; values pass through', () => {
+  const previous = getLocale()
+  try {
+    setLocale('zh-Hans'); assert.equal(tr('登录 livliv.ai'), '登录 livliv.ai')
+    setSiteName('LivLiv Enterprise')
+    assert.equal(tr('登录 livliv.ai'), '登录 LivLiv Enterprise')
+    setLocale('en'); assert.match(tr('登录 livliv.ai'), /LivLiv Enterprise/); assert.doesNotMatch(tr('登录 livliv.ai'), /livliv\.ai/)
+    assert.equal(tr('由 {0} 控制', 'livliv.ai'), 'Controlled by livliv.ai', 'a value is not a message')
+  } finally { setSiteName('livliv.ai'); setLocale(previous) }
 })

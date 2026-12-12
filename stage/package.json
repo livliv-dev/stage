@@ -24,6 +24,7 @@
     "test:handsfree": "node test/handsfree.mjs",
     "test:memory": "node test/memory.mjs",
     "test:demo-history": "node test/demo-history.mjs",
+    "test:demo-load": "node test/demo-load.mjs",
     "test:voice-setup": "node test/voice-setup.mjs",
     "test:settings": "node test/settings.mjs",
     "test:ux": "node test/ux.mjs",

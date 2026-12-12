@@ -38,10 +38,13 @@ export function resetLocale() {
   localStorage.removeItem(KEY)
   changed(savedLocale())
 }
+/** the site the messages that say livliv.ai mean: the one Stage is served by (host.ts SITE, set by main.tsx) */
+let site = 'livliv.ai'
+export const setSiteName = (name: string) => { site = name }
 /** Source messages are keys; model names, user text and provider errors pass through unchanged. */
 export function tr(message: string, ...values: (string | number)[]) {
   const translated = messages[message]?.[locale] ?? message
-  return translated.replace(/\{(\d+)\}/g, (token, index: string) => values[Number(index)] === undefined ? token : String(values[Number(index)]))
+  return (site === 'livliv.ai' ? translated : translated.replaceAll('livliv.ai', site)).replace(/\{(\d+)\}/g, (token, index: string) => values[Number(index)] === undefined ? token : String(values[Number(index)]))
 }
 if (typeof window !== 'undefined') {
   document.documentElement.lang = locale

@@ -52,6 +52,7 @@ export type BrainConfig = { kind: 'demo' } | ModelConfig | LivLivConfig
 
 import { PROVIDERS, type Provider } from './brains/providers'
 import { statusError } from './brains/modelErrors'
+import { SITE } from './host'
 export { PROVIDERS, type Provider }
 /** the ones offered: on livliv.ai/stage only those whose APIs answer a web page straight (tested 2026-11-12: Zhipu's
  *  chat refuses browsers, Ollama runs on your computer, any other service is unknown); the desktop app reaches all */
@@ -234,10 +235,10 @@ export function isTooLong(error: unknown): boolean {
 /** livliv.ai's text: on this page's own address (the desktop app passes /api on to LivLiv with its sign-in). The age
  *  question first, when the site asks it; a refusal for points or the sign-in has the account asked again */
 async function livlivFetch(url: string, init: RequestInit & { signal: AbortSignal }) {
-  const send = () => desktopFetch(url, init).catch((e) => { if (init.signal.aborted) throw timedOut(init.signal.reason, 'livliv.ai'); throw unreachable(e, 'livliv.ai', init.signal) })
+  const send = () => desktopFetch(url, init).catch((e) => { if (init.signal.aborted) throw timedOut(init.signal.reason, SITE.name); throw unreachable(e, SITE.name, init.signal) })
   let r = await send()
   if (r.status === 428 && ageGate.ask) {
-    const stopped = new Promise<never>((_, no) => init.signal.addEventListener('abort', () => no(timedOut(init.signal.reason, 'livliv.ai')), { once: true }))
+    const stopped = new Promise<never>((_, no) => init.signal.addEventListener('abort', () => no(timedOut(init.signal.reason, SITE.name)), { once: true }))
     if (!(await Promise.race([ageGate.ask(), stopped]))) throw new Error(tr('未满 18 岁不能用 AI 让角色说话'))
     r = await send()
   }

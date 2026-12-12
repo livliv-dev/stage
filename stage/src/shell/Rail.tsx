@@ -83,7 +83,7 @@ export function AddCharacter({ left, onClose, onSignIn }: { left: number; onClos
   const filteredSamples = list.filter((p) => {
     if (gender !== 'all' && p.card?.gender !== gender) return false
     if (!needle) return true
-    return `${p.name} ${p.label ?? ''} ${p.card?.tagline ?? ''} ${p.persona}`.toLocaleLowerCase().includes(needle)
+    return `${p.name} ${p.label ?? ''} ${p.card?.tagline ?? ''} ${p.traits?.join(' ') ?? ''} ${p.persona}`.toLocaleLowerCase().includes(needle)
   })
   const filteredMine = needle ? mine.filter((k) => k.name.toLocaleLowerCase().includes(needle)) : mine
   const filteredOwn = own ? (needle ? own.filter((p) => `${p.name} ${p.persona}`.toLocaleLowerCase().includes(needle)) : own) : null

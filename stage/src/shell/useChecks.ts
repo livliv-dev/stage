@@ -12,6 +12,7 @@ import { participants, useScene, type Goal } from '../scene'
 import { apiVoice, asrReady, useActiveSpeech, voiceRoute } from '../voiceApi'
 import { profileName, useVoicebox, voiceboxHere, voiceboxReady } from '../voicebox'
 import { checklist, type Check, type CheckContext } from './checks'
+import { SITE } from '../host'
 
 export function useChecks(goal: Goal, partner: boolean): Check[] {
   const { scene } = useScene(), brain = useBrainConfig(), speech = useActiveSpeech(), livliv = useLivLiv(), chat = useChat()
@@ -33,7 +34,7 @@ export function useChecks(goal: Goal, partner: boolean): Check[] {
   const engine = chooseEngine(brain, ai, { kind: 'live', needsAiri: true }, features)
   const context: CheckContext = {
     // the demo, played and still on: livliv.ai's text when it is on, else none of your own
-    model: brain.kind === 'demo' ? (livliv.text ? 'livliv.ai' : null) : !brainReady(brain) ? null : brain.kind === 'livliv' ? 'livliv.ai' : brain.model,
+    model: brain.kind === 'demo' ? (livliv.text ? SITE.name : null) : !brainReady(brain) ? null : brain.kind === 'livliv' ? SITE.name : brain.model,
     ai: ai.map((c) => ({ name: c.name, voice: voiceRoute(c, speech), muted: c.muted })),
     face: me ? { name: me.name, tracking: actor?.inputPhase === 'on' && !!actor.tracking?.face, calibrated: !!actor && actor.calibratedAt > 0 } : null,
     partner, hear: livliv.voice || asrReady(speech), microphone: !!actor?.micActive,
