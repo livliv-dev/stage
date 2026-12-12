@@ -48,7 +48,8 @@ try {
   const none = async (page, why) => { await page.waitForTimeout(800); assert.equal(await notice(page).count(), 0, why) }
   const entry = (page) => page.locator('.topbar .desktop-entry')
 
-  // 1. A computer's first visit: not with the start page, nor while the demo plays; then the note, once
+  // 1. A computer's first visit: not with the start page, nor while the demo plays, nor after it: only the top bar's
+  // 下载桌面版 and the desktop-only links open it
   signedIn = true
   let c = await context()
   let page = await visit(c)
@@ -59,6 +60,8 @@ try {
   await page.waitForFunction(() => window.__stage.conversation().running)
   await none(page, 'not while the demo plays')
   await page.evaluate(() => window.__stage.talk.stop())
+  await none(page, 'not after the demo either')
+  await entry(page).click()
   await notice(page).waitFor()
   assert.equal(await notice(page).locator('.big').innerText(), '网页版的限制')
   assert.deepEqual(await notice(page).locator('li').allInnerTexts(), ['同台角色上限为 15 个角色且数量多更容易卡顿（桌面版为 30 个）', 'OBS 只能用绿幕，输出窗口被完全挡住时画面会停',

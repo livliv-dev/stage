@@ -23,7 +23,7 @@ import { features } from './core/platform'
 import { linkedAs, linkedId, openLinked } from './entry'
 import { PhoneIntro } from './SiteIntro'
 import { closeGuestGate, GuestGate, useGuestGate } from './GuestGate'
-import { closeDesktopNotice, DesktopNotice, showDesktopNotice, unseen, useDesktopNotice } from './DesktopNotice'
+import { closeDesktopNotice, DesktopNotice, showDesktopNotice, useDesktopNotice } from './DesktopNotice'
 import { beginDemo, ensureTrio } from './shell/demoStart'
 import { StartPage } from './shell/StartPage'
 import { Checklist, type Fix } from './shell/Checklist'
@@ -143,23 +143,15 @@ export default function App() {
   // livliv.ai/stage: a visitor not signed in is asked to after three minutes (GuestGate.tsx)
   const gated = useGuestGate()
   // livliv.ai/stage in a browser on a computer: what the web version can't do and where the desktop app is
-  // (DesktopNotice.tsx). It opens by itself once, the first time the start page is closed (the first visit's, or an
-  // empty stage's) and nothing plays, never with the sign-in prompt, a card or the age question; after that from the
-  // top bar's 下载桌面版 and the desktop-only links (OBS, Settings → General, local models). Not on a phone, in OBS, or
-  // in the desktop app showing the site (it is the desktop app)
+  // (DesktopNotice.tsx), opened only from the top bar's 下载桌面版 and the desktop-only links (OBS, Settings → General,
+  // local models), never by itself. Not on a phone, in OBS, or in the desktop app showing the site (it is the desktop
+  // app)
   const notice = useDesktopNotice()
   const onComputer = features.host === 'site' && !features.shell && !phone && !navigator.userAgent.includes('OBS/')
-  const [noticeDue, setNoticeDue] = useState(() => onComputer && unseen())
-  // a first visit's start page opens after the first render: the notice waits for it to have opened and closed
-  const [startSeen, setStartSeen] = useState(!firstVisit)
-  useEffect(() => { if (pop === 'start') setStartSeen(true) }, [pop])
   const staged = scene.items.length > 0  // an empty stage shows the start page in its place
-  useEffect(() => {
-    if (noticeDue && unseen() && startSeen && staged && !pop && !gated && !ageAsk && !conv.running && mode === 'edit') { setNoticeDue(false); showDesktopNotice() }
-  }, [noticeDue, startSeen, staged, pop, gated, ageAsk, conv.running, mode])
   const noticeShown = notice && staged && !pop && !gated && !ageAsk
   const openDesktopNotice = onComputer
-    ? () => { setNoticeDue(false); ui.set({ forStart: false, settingsTab: 'general', back: null, pop: null }); showDesktopNotice() }
+    ? () => { ui.set({ forStart: false, settingsTab: 'general', back: null, pop: null }); showDesktopNotice() }
     : undefined
   useEffect(() => {
     if (!conv.needModel) return

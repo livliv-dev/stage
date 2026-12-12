@@ -15,7 +15,6 @@ import { REPO } from './GitHubLink'
 
 /** the newest desktop app (macOS and Windows) */
 export const RELEASES = 'https://github.com/livliv-dev/vtuber-stage/releases/latest'
-const SEEN = 'livliv-stage:desktop-notice'
 
 let open = false
 const listeners = new Set<() => void>()
@@ -23,11 +22,9 @@ const set = (value: boolean) => { open = value; listeners.forEach((f) => f()) }
 const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f) } }
 export const useDesktopNotice = () => useSyncExternalStore(subscribe, () => open)
 
-/** not closed yet in this browser (where nothing can be kept, it never opens on its own) */
-export const unseen = () => { try { return localStorage.getItem(SEEN) !== '1' } catch { return false } }
 export const showDesktopNotice = () => set(true)
 /** closed, for good in this browser */
-export const closeDesktopNotice = () => { try { localStorage.setItem(SEEN, '1') } catch { /* private mode */ } set(false) }
+export const closeDesktopNotice = () => set(false)
 
 const ITEMS = (): string[] => [
   tr('同台角色上限为 15 个角色且数量多更容易卡顿（桌面版为 30 个）'),
