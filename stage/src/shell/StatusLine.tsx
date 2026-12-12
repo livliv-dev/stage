@@ -40,7 +40,7 @@ export function StatusLine({ goal, partner, onModel, onVoice, onAudience, onChec
     {options.audience === 'live' && <button className="st-tag" onClick={onAudience}>{tr('直播间')}<b>{chat.status === 'on' ? `Twitch ${chat.channel}` : tr('不接弹幕')}</b></button>}
     {/* the one place to choose private: only with no output on (OBS, a recording, 好友联播, a 直播间) */}
     <button className={`st-tag scope-tag ${scope}`} aria-label={tr('对话范围')} disabled={conv.running || conv.output || goesOut}
-      title={tr(conv.output ? '输出开着，只用公开记忆' : goesOut ? (goal === 'video' ? '录视频时只用公开记忆' : '对直播间时只用公开记忆') : conv.running ? '对话范围' : '切换私聊 / 公开记忆')}
+      title={tr(conv.output ? '输出开着，只用公开对话' : goesOut ? (goal === 'video' ? '录视频时只用公开对话' : '对直播间时只用公开对话') : conv.running ? '对话范围' : '切换私聊 / 公开对话')}
       onClick={() => void talk.setScope(scope === 'private' ? 'public' : 'private')}>{tr(scope === 'public' ? '公开对话' : '私聊')}</button>
     {conv.running && (conv.mode === 'realtime'
       ? <button className="st-tag live" role="status" onClick={onRealtime}>{tr('实时通话中')}<b className="num">{`${conv.generations}/${conv.generationLimit}`}</b></button>

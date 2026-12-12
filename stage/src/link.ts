@@ -40,6 +40,9 @@ export const outputOpen = () => !isOutput && seen > 0 && performance.now() - see
 export function openOutput(w: number, h: number, clear: boolean) {
   if (asked && seen < asked && performance.now() - asked < 5000) return
   asked = performance.now()
+  // one still open that went quiet (covered and slowed down, so it stopped saying it is alive) can't be found by its
+  // name either: it is told to go, so the new one isn't a second
+  post({ t: 'close' })
   const k = Math.min(1 / (window.devicePixelRatio || 1), screen.availWidth / w, (screen.availHeight - 40) / h)
   window.open(`${location.pathname}?output=1${clear ? '&clear=1' : ''}`, 'livliv-stage-output', `width=${Math.round(w * k)},height=${Math.round(h * k)},noopener`)
 }

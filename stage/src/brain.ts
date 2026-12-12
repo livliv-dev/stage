@@ -51,7 +51,7 @@ export type LivLivConfig = { kind: 'livliv' }
 export type BrainConfig = { kind: 'demo' } | ModelConfig | LivLivConfig
 
 import { PROVIDERS, type Provider } from './brains/providers'
-import { statusError } from './brains/modelErrors'
+import { quotaGone, statusError } from './brains/modelErrors'
 import { SITE } from './host'
 export { PROVIDERS, type Provider }
 /** the ones offered: on livliv.ai/stage only those whose APIs answer a web page straight (tested 2026-11-12: Zhipu's
@@ -252,8 +252,8 @@ const auth = (c: ModelConfig): Record<string, string> => (c.key ? { Authorizatio
  *  to the console */
 export async function failed(r: Response, kind: 'model' | 'voice' = 'model') {
   const t = (await r.text()).slice(0, 300)
-  let m = t
-  try { const j = JSON.parse(t); m = j.error?.message ?? j.message ?? j.detail ?? t } catch { /* not JSON */ }
+  let m = t, gone = false
+  try { const j = JSON.parse(t); m = j.error?.message ?? j.message ?? j.detail ?? t; gone = quotaGone(r.status, j) } catch { /* not JSON */ }
   console.warn('AI API', r.status, m)
   // the status stays with it: AI 直播 waits out a busy service and stops at a refused key (sessions/errors.ts failureKind)
   const status = { status: r.status }
@@ -261,7 +261,8 @@ export async function failed(r: Response, kind: 'model' | 'voice' = 'model') {
   if (isLivLiv(r.url)) return Object.assign(new Error(getLocale().startsWith('zh') && typeof m === 'string' && m && r.status < 500 ? m
     : r.status === 402 ? tr('积分用完了，或者这个月的额度到了上限') : r.status === 401 ? tr('登录过期了，重新登录一下')
     : r.status === 429 ? tr('说得太快了，歇一下再继续') : tr('角色暂时没有回应，稍后再试')), status)
-  return Object.assign(statusError(r.status, kind), status)
+  // a 429 for money or quota gone is said as the 402 it means, and stops AI 直播 at once (refused)
+  return Object.assign(statusError(gone ? 402 : r.status, kind), status, gone ? { refused: true } : {})
 }
 
 // OpenAI's newer models refuse max_tokens and any temperature, and spend part of their limit thinking

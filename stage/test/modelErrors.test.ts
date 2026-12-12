@@ -1,7 +1,8 @@
 // A model service's failure in readable words (src/brains/modelErrors.ts): never the raw `Remote sent … response`.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { readableModelError, remoteFailure, statusError } from '../src/brains/modelErrors'
+import { quotaGone, readableModelError, remoteFailure, statusError } from '../src/brains/modelErrors'
+import { failureKind } from '../src/sessions/errors'
 
 const remote = (status: number, body: unknown) => new Error(`Remote sent ${status} response: ${typeof body === 'string' ? body : JSON.stringify(body)}`)
 const shown = (error: unknown) => (readableModelError(error) as Error).message
@@ -58,4 +59,13 @@ test('a speech call is said in a voice\'s words, never a model\'s', () => {
   assert.equal(statusError(429).message, '额度用完了，或者请求太快')
   assert.equal(statusError(502).message, '这家服务暂时出问题了，稍后再试')
   assert.equal(statusError(400).message, '这个模型不接受这次请求，换一个试试')
+})
+
+test('a 429 for quota gone (OpenAI insufficient_quota) is no rate limit: refused, as a 402; a rate limit stays an outage', () => {
+  const quota = { error: { message: 'You exceeded your current quota', type: 'insufficient_quota', code: 'insufficient_quota' } }
+  const limit = { error: { message: 'Rate limit reached for requests', type: 'requests', code: 'rate_limit_exceeded' } }
+  assert.deepEqual([quotaGone(429, quota), quotaGone(429, limit), quotaGone(429, null), quotaGone(402, quota)], [true, false, false, false])
+  // as brain.ts failed marks them
+  assert.equal(failureKind(Object.assign(statusError(402), { status: 429, refused: true })), 'refused')
+  assert.equal(failureKind(Object.assign(statusError(429), { status: 429 })), 'outage')
 })

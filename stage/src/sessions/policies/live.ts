@@ -30,6 +30,9 @@ export type LiveSetup = {
 export function livePolicy(run: Run, env: Env, setup: LiveSetup): Policy {
   const { options } = setup
   let lastReply = clock.now() - 6000, failures = 0, gaveUp = false, replyToOwner = false, turnsBefore = 0
+  // failed turns in a row (failures), and each kind's own run: an outage is waited out on its own table, so a failure of
+  // another kind after a long drop starts its own 5 s, 15 s rather than ending the stream at once
+  const runs = { outage: 0, other: 0 }
   /** a viewer's message whose answer failed: answered when it is tried again */
   let retryChat: Chat | null = null
   const answered = () => { retryChat = null; replyToOwner = false; run.event = null }
@@ -62,16 +65,17 @@ export function livePolicy(run: Run, env: Env, setup: LiveSetup): Policy {
       if (said || input) answered()
       else retryChat = turn.viewer ?? null
     },
-    settled() { failures = 0; lastReply = clock.now(); env.set({ waitingAudience: true, error: '' }) },
+    settled() { failures = 0; runs.outage = runs.other = 0; lastReply = clock.now(); env.set({ waitingAudience: true, error: '' }) },
     failedTurn(error, turn) {
       const kind = failureKind(error)
       if ((setup.airi && (setup.game || setup.airi.windowId)) || error instanceof NeedModel || error instanceof GenerationLimit || kind === 'refused') return null
       // A streamed reply may already have delivered a sentence. Retry only the input that is still unanswered.
       if (setup.airi ? env.state().turns !== turnsBefore : error instanceof VoiceFailed) answered()
       else retryChat = turn.viewer ?? null
-      const waits = kind === 'outage' ? OUTAGE_SECONDS : RETRY_SECONDS
-      if (++failures > waits.length) { gaveUp = true; return null }
-      return waits[failures - 1] * 1000
+      const waits = kind === 'outage' ? OUTAGE_SECONDS : RETRY_SECONDS, run = ++runs[kind === 'outage' ? 'outage' : 'other']
+      failures++
+      if (run > waits.length) { gaveUp = true; return null }
+      return waits[run - 1] * 1000
     },
     ended: {
       limit: tr("已达到本次生成次数上限"), needModel: 'live',

@@ -56,11 +56,15 @@ const outputWindow = (clear: boolean): BrowserWindowConstructorOptions => ({
 /** it never slows down, whatever covers it (a window.open child doesn't take backgroundThrottling from its options:
  *  measured, 2 frames a second under the editor); it goes with the editor, and while it is open the system doesn't
  *  suspend the app */
+const outputs = new Set<BrowserWindow>()
+/** an output window is open: quitting then asks the editor first (main.ts) */
+export const outputOpen = () => [...outputs].some((w) => !w.isDestroyed())
 function keepOutput(child: BrowserWindow, editor: WebContents) {
   child.webContents.setBackgroundThrottling(false)
   if (process.platform !== 'darwin') child.removeMenu()  // nothing to show on Alt in the capture
   const blocker = powerSaveBlocker.start('prevent-app-suspension')
-  child.once('closed', () => powerSaveBlocker.stop(blocker))
+  outputs.add(child)
+  child.once('closed', () => { outputs.delete(child); powerSaveBlocker.stop(blocker) })
   BrowserWindow.fromWebContents(editor)?.once('closed', () => { if (!child.isDestroyed()) child.close() })
 }
 

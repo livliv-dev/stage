@@ -9,6 +9,17 @@ import { withChannel } from './urls'
 import type { CmdBody } from '#protocol/commands'
 
 let main: BrowserWindow | null = null
+let quitAfterEditor = false
+/** quitting with an output open (OBS captures it): the editor goes first, as it may ask Leave / Stay (live, recording).
+ *  Quitting closes every window at once, newest first, so the output would be gone before the question and Stay would
+ *  keep the stream without it. Leave closes the editor, its outputs go with it (security.ts) and the quit goes on; Stay
+ *  keeps both and the quit is dropped. False when there is no editor to close */
+export function closeEditorThenQuit(): boolean {
+  if (!main || main.isDestroyed()) return false
+  quitAfterEditor = true
+  main.close()
+  return true
+}
 /** a development run that Playwright drives (the desktop checks, over the debugging port) */
 const AUTOMATED = DEV && app.commandLine.hasSwitch('remote-debugging-port')
 export const mainContents = () => main && !main.isDestroyed() ? main.webContents : null
@@ -60,9 +71,13 @@ export function openMain(): BrowserWindow {
     const t = leaveText(app.getLocale())
     const choice = dialog.showMessageBoxSync(win, { type: 'question', message: t.message, detail: t.detail, buttons: [t.leave, t.stay], defaultId: 1, cancelId: 1, noLink: true })
     if (choice === 0) event.preventDefault()
+    else quitAfterEditor = false
   })
   win.once('ready-to-show', () => win.show())
-  win.on('closed', () => { if (main === win) main = null })
+  win.on('closed', () => {
+    if (main === win) main = null
+    if (quitAfterEditor) { quitAfterEditor = false; app.quit() }
+  })
   win.loadURL(home)
   return win
 }

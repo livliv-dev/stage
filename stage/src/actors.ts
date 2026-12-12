@@ -53,6 +53,9 @@ export class Actor {
   status: 'loading' | 'ready' | 'error' = 'loading'
   error = ''
   voiceError = ''
+  /** the error behind voiceError when a voice call failed (its status, or Unreachable): a live stream waits out a busy
+   *  service and stops at a refused key by it (sessions/errors.ts failureKind) */
+  voiceCause: unknown = undefined
   inputPhase: 'idle' | 'opening' | 'on' | 'error' = 'idle'
   calibratedAt = 0
   lastPose: PlaybackPose
@@ -431,6 +434,7 @@ export class Actor {
     const v = this.item.voice, wanted = aloud ? voiceRoute(this.item) : 'none', route = aloud ? sessionRoute(this.item) : 'none'
     // livliv.ai's voice wasn't this character's when the session started: subtitles, never points (sessions/spend.ts);
     // its card says your own service, which has stopped: subtitles too
+    this.voiceCause = undefined
     this.voiceError = wanted !== route ? tr('这次会话开始时它没用 livliv.ai 的声音：这句只出字幕')
       : aloud && v.source === 'api' && route === 'none' ? tr('它的声音接口停了，这句只出字幕') : ''
     if (recorded && aloud) {
@@ -443,11 +447,11 @@ export class Actor {
       try {
         const clip = route === 'livliv' ? await livlivLine(this.item, text, emotion, participants(store.get()), signal, line) : await this.fromApi(text, emotion, signal)
         if (clip.seconds <= 0) throw new Error(tr("声音文件无法播放"))
-        this.voiceError = ''; changed()
+        this.voiceError = ''; this.voiceCause = undefined; changed()
         return { text, seconds: clip.seconds, clip, aloud }
       } catch (e) {
         if (signal?.aborted) throw e
-        this.voiceError = (e as Error).message; changed()
+        this.voiceError = (e as Error).message; this.voiceCause = e; changed()
       }
     }
     return { text, seconds: estimate(text, route === 'system' ? v.rate : 1), clip: null, aloud: route === 'system', mute: aloud && route !== 'system' }
@@ -461,7 +465,7 @@ export class Actor {
     }
     const live = await speakLive(s, text, voice, emotion, v.rate, signal), chars = [...text].length
     const clip: Clip = { blob: new Blob(), seconds: this.pace ? chars / this.pace : estimate(text, v.rate), expression: null, live }
-    void live.whole.then((blob) => { clip.blob = blob; const seconds = live.seconds(); if (seconds) { clip.seconds = seconds; if (!signal?.aborted) this.pace = chars / seconds } }, (e) => { if (!signal?.aborted && !this.disposed) { this.voiceError = (e as Error).message; changed() } })
+    void live.whole.then((blob) => { clip.blob = blob; const seconds = live.seconds(); if (seconds) { clip.seconds = seconds; if (!signal?.aborted) this.pace = chars / seconds } }, (e) => { if (!signal?.aborted && !this.disposed) { this.voiceError = (e as Error).message; this.voiceCause = e; changed() } })
     return clip
   }
 

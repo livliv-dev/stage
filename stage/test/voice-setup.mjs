@@ -17,6 +17,8 @@ try {
   await context.route('**/*', async route => {
     const url = new URL(route.request().url())
     if (url.pathname === '/fixture-speech/audio/voices') { await route.fulfill({ json: { voices: ['fixture-voice'] } }); return }
+    const noList = /^\/fixture-(404|405|401)\/audio\/voices$/.exec(url.pathname)
+    if (noList) { await route.fulfill({ status: Number(noList[1]), json: { error: { message: 'no such route' } } }); return }
     if (url.hostname === 'aniwaffle.com' && route.request().headers().authorization === 'Bearer wrong-key') {
       await route.fulfill({ status: 401, json: { error: { message: 'Invalid API key' } } }); return
     }
@@ -44,6 +46,14 @@ try {
   page.setDefaultTimeout(testTimeout(15000))
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(`http://127.0.0.1:${port}`, { waitUntil: 'networkidle' })
+  // a server with no voice list (OpenAI itself answers 404 on /audio/voices) leaves a free field, not an error; a
+  // refused key says so
+  const lists = await page.evaluate(async (origin) => {
+    const { listVoices } = await import('/src/voiceApi.ts')
+    const at = (status) => listVoices({ provider: 'custom', base: `${origin}/fixture-${status}`, key: 'k', model: 'tts-1', voice: '', asr: '' })
+    return [await at(404), await at(405), await at(401).then(() => 'listed', (error) => error.status)]
+  }, `http://127.0.0.1:${port}`)
+  assert.deepEqual(lists, [[], [], 401])
   const original = await page.evaluate(async () => {
     const { store } = await import('/src/scene.ts'), { buildTemplate } = await import('/src/templates.ts')
     const { saveSpeech, SPEECH_OFF } = await import('/src/voiceApi.ts')

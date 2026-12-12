@@ -23,6 +23,13 @@ const ARGUMENTS = /function\.arguments|tool[ _]?input|(?:tool|function)[ _]?(?:c
 /** refused as not JSON (or not readable) */
 const NOT_JSON = /JSON|pars(?:e|ing)|deserializ/i
 
+/** a 429 that is no rate limit: the account's money or quota is gone (OpenAI's insufficient_quota, in the body it
+ *  sent). Trying again changes nothing until it is topped up, as a 402 (sessions/errors.ts failureKind) */
+export function quotaGone(status: number, body: unknown): boolean {
+  const error = (body as { error?: { code?: unknown; type?: unknown } } | null)?.error
+  return status === 429 && (error?.code === 'insufficient_quota' || error?.type === 'insufficient_quota')
+}
+
 /** a model or speech service's refusal by its status, in words people can act on (kind voice: a speech call) */
 export function statusError(status: number, kind: 'model' | 'voice' = 'model'): Error {
   const voice = kind === 'voice'

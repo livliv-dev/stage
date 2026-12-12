@@ -10,7 +10,7 @@ import { once, type Engine } from '../src/brains/engines/types'
 import { LIVE_FAILURES, spend } from '../src/sessions/budget'
 import { setChance } from '../src/sessions/chance'
 import { clock, setClock } from '../src/sessions/clock'
-import { NeedModel, VoiceFailed } from '../src/sessions/errors'
+import { failureKind, NeedModel, VoiceFailed } from '../src/sessions/errors'
 import { Unreachable } from '../src/request'
 import { Inbox } from '../src/sessions/queue'
 import { current, order, Run } from '../src/sessions/run'
@@ -393,6 +393,35 @@ test('直播间: a busy or failing service (429, 5xx) is waited out the same way
     assert.deepEqual([env.s.running, env.s.error, env.s.ended, env.s.generations], [false, text, tr('会话因错误停止'), 1], `${status}: stopped at once`)
     assert.ok(!env.log.some((x) => x.startsWith('retry')), `${status}: not tried again`)
   }
+})
+
+test('直播间: a voice that fails is judged by the error behind it: a busy voice service is waited out, a refused voice key stops it at once, and each kind counts its own run', async () => {
+  const status = (code: number, text: string) => Object.assign(new Error(text), { status: code })
+  /** as speak.ts throws it: the line was shown, its voice failed, the voice call's own error as the cause */
+  const voice = (cause?: Error) => new VoiceFailed(cause?.message ?? 'no voice', { cause })
+  assert.deepEqual([voice(status(503, 'down')), voice(status(429, 'busy')), voice(new Unreachable('tts.example.test')), voice(status(401, 'key')), voice()].map(failureKind),
+    ['outage', 'outage', 'outage', 'refused', null])
+  // the waits the stream takes, failure by failure (null: it stops), as the reviewer's repro asked them of the policy
+  const waits = (errors: Error[]) => {
+    const policy = livePolicy(new Run('live'), fakeStage([nana], { mode: 'live', scope: 'public' }), {
+      options, until: START + 30 * 60_000, open: opened, close: async () => {}, airi: null, game: false, describe: (e) => (e as Error).message })
+    return errors.map((error) => policy.failedTurn!(error, { viewer: null } as never))
+  }
+  const down = () => new Unreachable('api.example.test')
+  assert.deepEqual(waits([1, 2, 3, 4, 5, 6, 7, 8].map(() => voice(status(503, 'down')))), [5000, 15000, 30000, 60000, 60000, 60000, 60000, null],
+    'a voice 503 (a livliv.ai deploy, a TTS outage) is waited out like a model 503')
+  assert.deepEqual(waits([voice(status(401, 'key'))]), [null], 'a refused voice key stops at once')
+  assert.deepEqual(waits([down(), down(), down(), voice(), voice(), voice()]), [5000, 15000, 30000, 5000, 15000, null],
+    'after three network waits, a voice that failed for no reason it says starts its own run')
+  assert.deepEqual(waits([voice(), down(), voice(), down(), voice()]), [5000, 5000, 15000, 15000, null], 'each kind keeps its own run')
+  // end to end: a refused voice key ends the stream at once, saying why
+  const env = fakeStage([nana], { mode: 'live', scope: 'public' })
+  env.inbox.push(viewer('q'))
+  env.fail.push(voice(status(401, '密钥不对')))
+  const { done } = live(env)
+  await time.run(done); await done
+  assert.deepEqual([env.s.running, env.s.error, env.s.ended], [false, '密钥不对', tr('会话因错误停止')])
+  assert.ok(!env.log.some((x) => x.startsWith('retry')), 'not tried again')
 })
 
 test('直播间: a game still playing keeps it open past its generations; its event is answered by the game character', async () => {

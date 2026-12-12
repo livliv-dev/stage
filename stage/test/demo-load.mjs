@@ -61,8 +61,22 @@ try {
   assert.equal(await state('d03ft'), 'ready')
   await card.waitFor({ state: 'detached' })
 
+  // 4. failed again, then another template: the card goes with the stage it spoke of (its 重试 would put the trio back)
+  nana = 'fail'
+  const replace = (template) => page.evaluate(async (template) => {
+    const { store } = await import('/src/scene.ts'), { buildTemplate } = await import('/src/templates.ts')
+    store.replace(await buildTemplate(template))
+  }, template)
+  await replace('trio')
+  await page.evaluate(async () => { const { beginDemo } = await import('/src/shell/demoStart.ts'); void beginDemo().catch(() => {}) })
+  await card.locator('.failed').waitFor()
+  await page.evaluate(() => window.__stage.store.select(null))
+  assert.equal(await card.locator('.failed').count(), 1, 'the same stage: the card stays')
+  await replace('duo')
+  await card.waitFor({ state: 'detached' })
+
   assert.deepEqual(errors, [])
-  console.log('demo-load: the card counts, a broken download says so, 重试 starts the demo')
+  console.log('demo-load: the card counts, a broken download says so, 重试 starts the demo, another template closes a failed one')
 } finally {
   await browser?.close()
   server?.kill()

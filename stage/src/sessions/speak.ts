@@ -112,7 +112,7 @@ async function makeLine(run: Run, me: CharacterItem, signal: AbortSignal, audien
   const bySentence = sentenceBySentence(conversation().mode)
   const take = bySentence ? undefined : await actors.get(me.id)?.prepare(r.text, r.emotion, aloud, signal, r.audio)
   signal.throwIfAborted()
-  if (run.liveOptions && !run.liveOptions.textOnly && take?.mute) throw new Error(actors.get(me.id)?.voiceError || tr("角色还没有声音，在角色卡里选一个"))
+  if (run.liveOptions && !run.liveOptions.textOnly && take?.mute) throw new Error(actors.get(me.id)?.voiceError || tr("角色还没有声音，在角色卡里选一个"), { cause: actors.get(me.id)?.voiceCause })
   return { r: { ...reply, memoryIds, memoryRevision: context.revision }, take, chat, memoryRevision: context.revision, bySentence }
 }
 
@@ -281,7 +281,7 @@ export async function speakTurn(run: Run, me: CharacterItem, parent: AbortSignal
     if (run.liveOptions && !run.liveOptions.textOnly) {
       await take?.clip?.live?.whole
       const error = actors.get(me.id)?.voiceError
-      if (error) throw new VoiceFailed(error)
+      if (error) throw new VoiceFailed(error, { cause: actors.get(me.id)?.voiceCause })
     }
     return true
   } catch (error) {

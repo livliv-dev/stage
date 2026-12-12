@@ -11,9 +11,9 @@ import { APP, APP_ORIGIN, DEV, flag, LIVLIV_API, NAME, ORIGINS, STAGE_BUILT, STA
 import { applyHotkeys, defaultBindings, hotkeyState, stageBindings } from './hotkeys'
 import { registerIpc } from './ipc'
 import { startLocalApi, type LocalApi } from './localApi'
-import { deliverMain, mainContents, openMain } from './mainWindow'
+import { closeEditorThenQuit, deliverMain, mainContents, openMain } from './mainWindow'
 import { startProbe, startStageProbe } from './probe'
-import { hardenSession } from './security'
+import { hardenSession, outputOpen } from './security'
 import { saveDownloads } from './downloads'
 import { registerStageScheme, serveStage } from './stageApp'
 import { flush, settings, update } from './settings'
@@ -202,11 +202,14 @@ else {
   })
   app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) openEditor() })
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
-  // a key just saved is written before the app goes
+  // a key just saved is written before the app goes; with an output open, the editor is asked first (mainWindow.ts)
   app.on('before-quit', (event) => {
-    if (!secrets?.pending()) return
-    event.preventDefault()
-    void secrets.flush().finally(() => app.quit())
+    if (secrets?.pending()) {
+      event.preventDefault()
+      void secrets.flush().finally(() => app.quit())
+      return
+    }
+    if (APP === 'stage' && outputOpen() && closeEditorThenQuit()) event.preventDefault()
   })
   // an AIRI game closes when the app really goes: after its windows, as the editor may first ask Leave / Stay
   // (mainWindow.ts) and Stay keeps the game. Leave lets the page go, which starts closing it (ipc.ts); quitting waits

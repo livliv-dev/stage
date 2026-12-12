@@ -45,3 +45,16 @@ test('asked again before it connects: not a second window; once connected and cl
   openOutput(1280, 720, false)
   assert.equal(opened.length, 3)
 })
+
+test('a new output window tells one that went quiet (covered and slowed down) to go, so there are never two', async () => {
+  closeOutput()
+  const heard: string[] = [], ear = new Channel('livliv-stage')
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  ear.onmessage = (e: MessageEvent) => heard.push(e.data.t)
+  const before = opened.length
+  openOutput(1280, 720, false)
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  ear.close()
+  assert.deepEqual([heard, opened.length - before], [['close'], 1])
+  closeOutput()
+})

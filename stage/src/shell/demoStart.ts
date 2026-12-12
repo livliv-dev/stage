@@ -63,7 +63,15 @@ export async function beginDemo(done?: () => void) {
   setLoad({ phase: 'loading', ready: 0, of: 3 })
   try { await loadDemo() } catch (e) {
     if (e instanceof Replaced) { setLoad({ phase: 'idle' }); return }
-    setLoad({ phase: 'failed', error: (e as Error).message }); throw e
+    setLoad({ phase: 'failed', error: (e as Error).message })
+    // the card speaks of the stage as it failed: once its characters change (another template, one added or removed)
+    // it goes, and its 重试 can't put the trio back over a scene made since
+    const cast = (scene = store.get()) => characters(scene).map((item) => item.id).join(' '), failedOn = cast()
+    const off = store.subscribe(() => {
+      if (load.phase !== 'failed') off()
+      else if (cast() !== failedOn) { off(); setLoad({ phase: 'idle' }) }
+    })
+    throw e
   }
   setLoad({ phase: 'idle' })
   pttCancel(); talk.detach(); playDemo(true); done?.(); talk.start()

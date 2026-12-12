@@ -227,14 +227,16 @@ export type ApiVoice = { id: string; name: string }
 /** voices shown by their names: only when the list has names of its own; ids alone stay a free field */
 export const named = (voices: ApiVoice[]) => voices.some((v) => v.name !== v.id)
 /** the voices to pick from: the preset's, or what the API lists (its /audio/voices: names, or objects with an id).
- *  A refused key or a host out of reach fails, in words (the voice fields say so); an answer that isn't a list is none */
+ *  A refused key (401, 403) or a host out of reach fails, in words (the voice fields say so). Any other answer that
+ *  isn't a list is none, a free field: a server with no voice list (OpenAI itself) answers 404 or 405 */
 export async function listVoices(s: SpeechApi, signal?: AbortSignal): Promise<ApiVoice[]> {
   if (s.provider === 'voicebox') return (await detectVoicebox()).profiles.map((p) => ({ id: p.id, name: p.name }))
   const p = speechProviderOf(s)
   if (p.voices) return p.voices.map((id) => ({ id, name: id }))
   if (!p.voicesPath || !s.base) return []
   const r = await aiFetch(endpoint(s, p.voicesPath), { headers: auth(s), signal })
-  if (!r.ok) throw await failed(r, 'voice')
+  if (r.status === 401 || r.status === 403) throw await failed(r, 'voice')
+  if (!r.ok) return []
   const j = await r.json().catch(() => null), found: unknown = Array.isArray(j) ? j : j?.voices ?? j?.data
   const list: unknown[] = Array.isArray(found) ? found : []
   return list.map((v) => {
