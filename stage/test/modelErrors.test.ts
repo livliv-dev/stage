@@ -1,7 +1,7 @@
 // A model service's failure in readable words (src/brains/modelErrors.ts): never the raw `Remote sent … response`.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { readableModelError, remoteFailure } from '../src/brains/modelErrors'
+import { readableModelError, remoteFailure, statusError } from '../src/brains/modelErrors'
 
 const remote = (status: number, body: unknown) => new Error(`Remote sent ${status} response: ${typeof body === 'string' ? body : JSON.stringify(body)}`)
 const shown = (error: unknown) => (readableModelError(error) as Error).message
@@ -37,4 +37,25 @@ test('keys, models, limits and outages each say what to do; anything else stays 
   assert.match(shown(remote(400, { error: { message: 'Range of max_tokens should be [1, 8192]' } })), /拒绝了这次请求（400）：Range of max_tokens/)
   const other = new Error('Stage session changed')
   assert.equal(readableModelError(other), other)
+})
+
+test('out of credit at the provider (402) says so, on AIRI\'s path and a call of Stage\'s own', () => {
+  assert.equal(shown(remote(402, { error: { message: 'Insufficient Balance' } })), '这家服务的余额不足，充值后再试')
+  assert.equal(statusError(402).message, '这家服务的余额不足，充值后再试')
+  assert.equal(statusError(402, 'voice').message, '这家服务的余额不足，充值后再试')
+})
+
+test('a speech call is said in a voice\'s words, never a model\'s', () => {
+  assert.equal(statusError(404).message, '没有这个模型，换一个试试')
+  assert.equal(statusError(404, 'voice').message, '没有这个音色或语音模型，换一个试试')
+  assert.equal(statusError(403, 'voice').message, '这个密钥用不了这个语音模型')
+  assert.equal(statusError(400, 'voice').message, '语音服务不接受这次请求，检查音色和语音模型')
+  assert.equal(statusError(422, 'voice').message, '语音服务不接受这次请求，检查音色和语音模型')
+  for (const status of [400, 403, 404, 422]) assert.notEqual(statusError(status, 'voice').message, statusError(status).message, `${status}`)
+  // the same for both: the key, too many calls, the service down
+  for (const status of [401, 429, 500, 503]) assert.equal(statusError(status, 'voice').message, statusError(status).message, `${status}`)
+  assert.equal(statusError(401).message, '密钥不对')
+  assert.equal(statusError(429).message, '额度用完了，或者请求太快')
+  assert.equal(statusError(502).message, '这家服务暂时出问题了，稍后再试')
+  assert.equal(statusError(400).message, '这个模型不接受这次请求，换一个试试')
 })

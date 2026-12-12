@@ -13,7 +13,7 @@ import { getLocale, tr } from './i18n'
 // In the desktop client a model's API is reached through the app (its /__ai pass-through, desktop stageApp.ts): no
 // CORS, so local servers (Ollama) and APIs without browser access work too
 import { useSyncExternalStore } from 'react'
-import { desktopFetch, unreachable } from './request'
+import { desktopFetch, timedOut, unreachable } from './request'
 import { features } from './core/platform'
 import { clearKey, readKeyed, writeKeyed } from './core/secrets'
 import type { PrefKey } from './core/prefs'
@@ -51,6 +51,7 @@ export type LivLivConfig = { kind: 'livliv' }
 export type BrainConfig = { kind: 'demo' } | ModelConfig | LivLivConfig
 
 import { PROVIDERS, type Provider } from './brains/providers'
+import { statusError } from './brains/modelErrors'
 export { PROVIDERS, type Provider }
 /** the ones offered: on livliv.ai/stage only those whose APIs answer a web page straight (tested 2026-11-12: Zhipu's
  *  chat refuses browsers, Ollama runs on your computer, any other service is unknown); the desktop app reaches all */
@@ -216,9 +217,9 @@ export async function aiFetch(url: string, init: RequestInit) {
   try {
     return await desktopFetch(features.appScheme ? `/__ai?u=${encodeURIComponent(url)}` : url, { ...init, headers, signal })
   } catch (e) {
-    if (signal.aborted) throw signal.reason
     let host = url
     try { host = new URL(url).host } catch { /* not a URL */ }
+    if (signal.aborted) throw timedOut(signal.reason, host)
     throw unreachable(e, host)
   }
 }
@@ -233,10 +234,10 @@ export function isTooLong(error: unknown): boolean {
 /** livliv.ai's text: on this page's own address (the desktop app passes /api on to LivLiv with its sign-in). The age
  *  question first, when the site asks it; a refusal for points or the sign-in has the account asked again */
 async function livlivFetch(url: string, init: RequestInit & { signal: AbortSignal }) {
-  const send = () => desktopFetch(url, init).catch((e) => { if (init.signal.aborted) throw init.signal.reason; throw unreachable(e, 'livliv.ai', init.signal) })
+  const send = () => desktopFetch(url, init).catch((e) => { if (init.signal.aborted) throw timedOut(init.signal.reason, 'livliv.ai'); throw unreachable(e, 'livliv.ai', init.signal) })
   let r = await send()
   if (r.status === 428 && ageGate.ask) {
-    const stopped = new Promise<never>((_, no) => init.signal.addEventListener('abort', () => no(init.signal.reason), { once: true }))
+    const stopped = new Promise<never>((_, no) => init.signal.addEventListener('abort', () => no(timedOut(init.signal.reason, 'livliv.ai')), { once: true }))
     if (!(await Promise.race([ageGate.ask(), stopped]))) throw new Error(tr('未满 18 岁不能用 AI 让角色说话'))
     r = await send()
   }
@@ -246,23 +247,20 @@ async function livlivFetch(url: string, init: RequestInit & { signal: AbortSigna
 }
 const endpoint = (c: ModelConfig, path: string) => `${c.base.replace(/\/+$/, '')}${path}`
 const auth = (c: ModelConfig): Record<string, string> => (c.key ? { Authorization: `Bearer ${c.key}` } : {})
-/** a failed call in words people can act on; what the service said goes to the console */
-export async function failed(r: Response) {
+/** a failed call in words people can act on (kind voice: a speech call's, statusError); what the service said goes
+ *  to the console */
+export async function failed(r: Response, kind: 'model' | 'voice' = 'model') {
   const t = (await r.text()).slice(0, 300)
   let m = t
   try { const j = JSON.parse(t); m = j.error?.message ?? j.message ?? j.detail ?? t } catch { /* not JSON */ }
   console.warn('AI API', r.status, m)
+  // the status stays with it: AI 直播 waits out a busy service and stops at a refused key (sessions/errors.ts failureKind)
+  const status = { status: r.status }
   // livliv.ai says why in Chinese; elsewhere in a few words
-  if (isLivLiv(r.url)) return new Error(getLocale().startsWith('zh') && typeof m === 'string' && m && r.status < 500 ? m
+  if (isLivLiv(r.url)) return Object.assign(new Error(getLocale().startsWith('zh') && typeof m === 'string' && m && r.status < 500 ? m
     : r.status === 402 ? tr('积分用完了，或者这个月的额度到了上限') : r.status === 401 ? tr('登录过期了，重新登录一下')
-    : r.status === 429 ? tr('说得太快了，歇一下再继续') : tr('角色暂时没有回应，稍后再试'))
-  return new Error(
-    r.status === 401 ? tr("密钥不对")
-    : r.status === 403 ? tr("这个密钥用不了这个模型")
-    : r.status === 404 ? tr("没有这个模型，换一个试试")
-    : r.status === 429 ? tr("额度用完了，或者请求太快")
-    : r.status >= 500 ? tr("这家服务暂时出问题了，稍后再试")
-    : tr("这个模型不接受这次请求，换一个试试"))
+    : r.status === 429 ? tr('说得太快了，歇一下再继续') : tr('角色暂时没有回应，稍后再试')), status)
+  return Object.assign(statusError(r.status, kind), status)
 }
 
 // OpenAI's newer models refuse max_tokens and any temperature, and spend part of their limit thinking
@@ -408,9 +406,12 @@ function parse(raw: string, a: Ask): Reply {
   const cut = o.text === undefined ? raw.match(/"text"\s*:\s*"((?:[^"\\]|\\.)*)/)?.[1]?.replace(/\\(.)/g, '$1') : undefined
   // 300: as long as LivLiv's voice takes a line (/api/chat/<id>/say)
   const text = String(o.text ?? cut ?? raw).replace(/^["「“]|["」”]$/g, '').trim().slice(0, 300)
+  // nothing to say (a reasoning model that spent its whole limit thinking, say) is a failed turn, never a line "……";
+  // an event may be answered with no words on purpose
+  if (!text && !(o.text === '' && a.event)) throw new Error(tr('模型没有回复内容，再试一次或换一个模型'))
   const names = [...a.others.map((x) => x.name), ...a.humans]
   return {
-    text: text || (o.text === '' && a.event ? '' : '……'),
+    text,
     emotion: asEmotion(o.emotion),
     action: asMove(o.action),
     cues: readReactionCues(o.cues),

@@ -54,3 +54,6 @@ export function deadline(until: number, end: () => void, now: () => number = clo
  *  LIVE_FAILURES failed turns in a row */
 export const RETRY_SECONDS = [5, 15]
 export const LIVE_FAILURES = RETRY_SECONDS.length + 1
+/** a turn that got no answer (the network down, the service busy or down: errors.ts failureKind 'outage') is tried
+ *  again after these seconds instead: about five minutes in all */
+export const OUTAGE_SECONDS = [5, 15, 30, 60, 60, 60, 60]

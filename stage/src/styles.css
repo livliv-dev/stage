@@ -490,6 +490,8 @@ button.wide { width: 100%; margin: 10px 0 4px; }
 /* the output window: nothing but the stage, on nothing */
 html.output, html.output body, .app.output { background: transparent; }
 html.output.clear .app.output { -webkit-app-region: drag; }
+/* a character's error (a GPU reset, too many characters) and its button stay in the editor, never on air */
+html.output .badge.err { display: none; }
 .output-wait { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 10px 16px; border-radius: 10px;
   background: rgb(255 255 255 / .9); color: var(--fg-2); font-size: 14px; }
 .num { font-variant-numeric: tabular-nums; }
@@ -970,6 +972,7 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 .tab-gate .big { font-size: 18px; font-weight: 600; margin: 0; }
 .tab-gate .hint { margin: 0; text-wrap: balance; }
 .tab-gate .warn { color: #a05a00; }
+.tab-gate .crash-detail { margin: 0; max-width: 100%; max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; font-size: 12px; color: var(--fg-2); }
 @media (max-width: 700px) { .site-ways { grid-template-columns: 1fr; } }
 /* livliv.ai/stage (DesktopNotice.tsx): what the desktop app adds, where the welcome stood */
 .desktop-notice { position: absolute; left: 50%; bottom: 136px; transform: translateX(-50%); width: min(460px, calc(100vw - 32px)); padding: 18px 20px 16px; z-index: var(--z-pop); }

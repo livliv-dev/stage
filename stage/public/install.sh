@@ -61,7 +61,13 @@ fi
 if [ -d "$app" ]; then
   if pgrep -xq "LivLiv Stage"; then
     osascript -e 'quit app "LivLiv Stage"' >/dev/null 2>&1 || true
-    sleep 2
+    # it may ask first (a recording or a live session going on): wait for it to go, and leave it be if it stays
+    i=0
+    while pgrep -xq "LivLiv Stage" && [ $i -lt 30 ]; do sleep 1; i=$((i + 1)); done
+    if pgrep -xq "LivLiv Stage"; then
+      echo "LivLiv Stage is still open, so nothing was changed. Quit it, then run this again."
+      exit 1
+    fi
   fi
   rm -rf "$app"
 fi

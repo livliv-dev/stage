@@ -111,7 +111,7 @@ export async function speakApi(s: SpeechApi, text: string, voice: string, emotio
       body: JSON.stringify({ model: s.model, input: { text, voice: voice || s.voice || speechProviderOf(s).voices![0], format: 'wav', sample_rate: 24000, rate,
         ...(TONE[emotion] ? { instruction: TONE[emotion] } : {}) } }),
     })
-    if (!r.ok) throw await failed(r)
+    if (!r.ok) throw await failed(r, 'voice')
     const { blob } = finished(bailianAudio(await r.text()), 'audio/wav')
     if (!blob.size) throw new Error(tr('语音接口没有返回声音'))
     return blob
@@ -121,7 +121,7 @@ export async function speakApi(s: SpeechApi, text: string, voice: string, emotio
     method: 'POST', signal, headers: { 'Content-Type': 'application/json', ...auth(s) },
     body: JSON.stringify({ model: s.model, input: text, voice: voice || s.voice, response_format: 'mp3', ...(rate !== 1 ? { speed: rate } : {}), ...(tone ? { instructions: tone } : {}) }),
   })
-  if (!r.ok) throw await failed(r)
+  if (!r.ok) throw await failed(r, 'voice')
   return r.blob()
 }
 
@@ -155,7 +155,7 @@ export async function speakLive(s: SpeechApi, text: string, voice: string, emoti
     method: 'POST', signal, headers: { 'Content-Type': 'application/json', ...auth(s) },
     body: JSON.stringify({ model: s.model, input: text, voice: voice || s.voice, response_format: 'wav', ...(rate !== 1 ? { speed: rate } : {}), ...(tone ? { instructions: tone } : {}) }),
   })
-  if (!r.ok) throw await failed(r)
+  if (!r.ok) throw await failed(r, 'voice')
   const type = r.headers.get('content-type') || 'audio/wav', parts: Uint8Array[] = []
   if (!r.body) throw new Error(tr("语音接口没有返回声音"))
   let over = false, failure: unknown, secs: number | null = null, wake = () => {}
@@ -226,22 +226,22 @@ export async function transcribeApi(s: SpeechApi, wav: Blob, signal?: AbortSigna
 export type ApiVoice = { id: string; name: string }
 /** voices shown by their names: only when the list has names of its own; ids alone stay a free field */
 export const named = (voices: ApiVoice[]) => voices.some((v) => v.name !== v.id)
-/** the voices to pick from: the preset's, or what the API lists (its /audio/voices: names, or objects with an id) */
+/** the voices to pick from: the preset's, or what the API lists (its /audio/voices: names, or objects with an id).
+ *  A refused key or a host out of reach fails, in words (the voice fields say so); an answer that isn't a list is none */
 export async function listVoices(s: SpeechApi, signal?: AbortSignal): Promise<ApiVoice[]> {
   if (s.provider === 'voicebox') return (await detectVoicebox()).profiles.map((p) => ({ id: p.id, name: p.name }))
   const p = speechProviderOf(s)
   if (p.voices) return p.voices.map((id) => ({ id, name: id }))
   if (!p.voicesPath || !s.base) return []
-  try {
-    const r = await aiFetch(endpoint(s, p.voicesPath), { headers: auth(s), signal })
-    if (!r.ok) return []
-    const j = await r.json(), list: unknown[] = Array.isArray(j) ? j : j?.voices ?? j?.data ?? []
-    return list.map((v) => {
-      if (typeof v === 'string') return { id: v, name: v }
-      const { id, name } = (v ?? {}) as { id?: string; name?: string }
-      return { id: id ?? name ?? '', name: name || id || '' }
-    }).filter((v) => v.id)
-  } catch { return [] }
+  const r = await aiFetch(endpoint(s, p.voicesPath), { headers: auth(s), signal })
+  if (!r.ok) throw await failed(r, 'voice')
+  const j = await r.json().catch(() => null), found: unknown = Array.isArray(j) ? j : j?.voices ?? j?.data
+  const list: unknown[] = Array.isArray(found) ? found : []
+  return list.map((v) => {
+    if (typeof v === 'string') return { id: v, name: v }
+    const { id, name } = (v ?? {}) as { id?: string; name?: string }
+    return { id: id ?? name ?? '', name: name || id || '' }
+  }).filter((v) => v.id)
 }
 
 export type { VoiceRoute }

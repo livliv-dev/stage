@@ -17,6 +17,12 @@ try {
   await context.route('**/*', async route => {
     const url = new URL(route.request().url())
     if (url.pathname === '/fixture-speech/audio/voices') { await route.fulfill({ json: { voices: ['fixture-voice'] } }); return }
+    if (url.hostname === 'aniwaffle.com' && route.request().headers().authorization === 'Bearer wrong-key') {
+      await route.fulfill({ status: 401, json: { error: { message: 'Invalid API key' } } }); return
+    }
+    if (url.hostname === 'aniwaffle.com' && url.pathname === '/v1/audio/speech' && route.request().postDataJSON().voice === 'no_such_voice') {
+      await route.fulfill({ status: 404, json: { error: { message: 'voice not found' } } }); return
+    }
     if (url.hostname === 'aniwaffle.com' && url.pathname === '/v1/voices') {
       await route.fulfill({ json: { voices: [{ id: 'builtin_voice_051', name: 'Maki' }, { id: 'builtin_voice_065', name: 'Yukino' }] } }); return
     }
@@ -104,8 +110,18 @@ try {
   assert.equal(waffleCalls.length, 1)
   assert.equal(waffleCalls[0].model, 'waffle:0.1-preview')
   assert.equal(waffleCalls[0].voice, 'builtin_voice_065')
+  // a voice the service doesn't have is said as a voice, not a model
+  const missing = await page.evaluate(async () => {
+    const { speakApi } = await import('/src/voiceApi.ts')
+    try { await speakApi({ provider: 'aniwaffle', base: 'https://aniwaffle.com/v1', key: 'fixture-only', model: 'waffle:0.1-preview', voice: '', asr: '' }, 'hi', 'no_such_voice', 'happy', 1); return 'spoke' } catch (error) { return error.message }
+  })
+  assert.equal(missing, '没有这个音色或语音模型，换一个试试')
+  // a wrong key: the voice list can't be had, and the voice field says why instead of going quiet
+  await page.evaluate(async () => (await import('/src/voiceApi.ts')).saveSpeech({ provider: 'aniwaffle', base: 'https://aniwaffle.com/v1', key: 'wrong-key', model: 'waffle:0.1-preview', voice: '', asr: '' }))
+  await page.locator('.panel .hint.error', { hasText: '没能载入音色列表：密钥不对' }).waitFor()
+  assert.equal(await page.locator('.panel label.field', { has: page.getByText('音色', { exact: true }) }).locator('select').count(), 0, 'no list to pick from')
   assert.deepEqual(errors, [])
-  console.log('PASS: LivLiv character -> voice API setup; four locales and mobile; cancel keeps settings; save applies to selected character; preview uses custom API; configured switch stays direct; Aniwaffle voices picked by name')
+  console.log('PASS: LivLiv character -> voice API setup; four locales and mobile; cancel keeps settings; save applies to selected character; preview uses custom API; configured switch stays direct; Aniwaffle voices picked by name; a missing voice and a wrong key said in words')
 } finally {
   await browser?.close()
   server?.kill()

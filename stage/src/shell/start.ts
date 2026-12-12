@@ -1,13 +1,13 @@
 // The one start: a goal and its options, run as one of today's sessions (shell/goals.ts says which, and
 // shell/startCalls.ts with which arguments).
 import { talk } from '../conversation'
-import { brainReady, livlivNow, loadBrainConfig } from '../brain'
+import { brainReady, livlivNow, loadBrainConfig, playDemo } from '../brain'
 import { demoFor } from '../demo'
 import { features } from '../core/platform'
 import { tr } from '../i18n'
 import { asrReady, activeSpeech, voiceRoute } from '../voiceApi'
 import { participants, store, type Goal } from '../scene'
-import { rec } from '../recording'
+import { rec, recording } from '../recording'
 import { setHandsFree } from '../ptt'
 import { needsModel, startPlan, type StartOptions, type StartPlan, type StartStage } from './goals'
 import { liveSetup } from './liveSetup'
@@ -20,8 +20,9 @@ export const planNow = (goal: Goal, options: StartOptions): StartPlan => startPl
 
 /** the model the AI characters would think with now: one of your own, ready; or the demo, with lines for this cast */
 export function modelNow() {
-  const config = loadBrainConfig()
-  return { ready: config.kind !== 'demo' && brainReady(config), demoLines: config.kind === 'demo' && !!demoFor(participants(store.get())) }
+  const config = loadBrainConfig(), demo = config.kind === 'demo'
+  // the demo, played and still on (for 再看一次): with livliv.ai's text on, that is the model a start uses (startGoal)
+  return { ready: demo ? livlivNow().text : brainReady(config), demoLines: demo && !!demoFor(participants(store.get())) }
 }
 
 /** a start that has to ask for a model first: its button says 设置模型, and it starts nothing until there is one */
@@ -42,7 +43,13 @@ export async function startGoal(goal: Goal, options: StartOptions, firstLine = '
   const calls = startCalls(startInput(goal, options, firstLine))
   if ('blocked' in calls) throw new Error(tr(calls.blocked, ...(calls.args ?? [])))
   if (modelFirst(goal, options)) throw new NeedsModel(tr('设置模型'))
-  if (calls.record) await rec.start(calls.record)
+  // a start of your own after the demo, with livliv.ai's text on: its lines, not the demo's again
+  if (loadBrainConfig().kind === 'demo' && livlivNow().text) playDemo(false)
+  if (calls.record) {
+    await rec.start(calls.record)
+    // a recording that couldn't start (the microphone refused, no way to make the video here): said, nothing started
+    if (recording().phase === 'error') throw new Error(recording().error)
+  }
   const call = calls.call
   if (call?.kind === 'conversation') talk.start()
   else if (call?.kind === 'chat') { if (call.firstLine) await talk.say(call.firstLine, { chat: true }); else await talk.startChat() }

@@ -77,6 +77,8 @@ The featured characters have [their own licence](stage/public/characters/LICENSE
   and memories behind each line, push-to-talk audio, realtime-call audio, and any window you let a character see.
 - **Face tracking** runs on your computer.
 - **No telemetry**: Stage collects no usage data.
+- **Update check**: once a day the desktop app asks GitHub for the latest release (`releases/latest` of this repo),
+  with no identifiers, and only shows a link when a newer one is out. Turn it off in Settings → General → About.
 
 ## Project LivLiv
 

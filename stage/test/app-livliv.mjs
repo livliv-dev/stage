@@ -18,7 +18,8 @@ const clip = await readFile(join(root, 'public/demo/trio/01.mp3'))
 let server, browser
 const asked = [], said = []
 let allowAfter = Infinity, polls = 0
-/** the network down for LivLiv's sign-in check (/api/me gets no answer), and how often it was asked */
+/** the network down for LivLiv's sign-in check (true: /api/me gets no answer; a number: the site answers that status,
+ *  as in a deploy), and how often it was asked */
 let meDown = false, meAsked = 0
 try {
   const port = await freePort(); server = await startVite({ port, env: { VITE_STAGE_HOST: '' } })
@@ -39,7 +40,7 @@ try {
     await context.route('**/*', async (route) => {
       const req = route.request(), url = new URL(req.url()), auth = req.headers()['authorization'] || ''
       const member = auth === `Bearer ${TOKEN}`
-      if (url.pathname === '/api/me' && (meAsked += 1) && meDown) return route.abort('internetdisconnected')
+      if (url.pathname === '/api/me' && (meAsked += 1) && meDown) return meDown === true ? route.abort('internetdisconnected') : route.fulfill({ status: meDown, json: { detail: 'Bad Gateway' } })
       if (url.pathname === '/api/me') return route.fulfill({ json: member ? { signed_in: true, email: 'member@example.test', name: '', points: 10, stage_line_points: 0.3 } : { signed_in: false } })
       if (url.pathname === '/api/connect/start') return route.fulfill({ json: { code: 'ABCD-1234', poll: 'poll-1', url: 'https://livliv.ai/connect?code=ABCD1234', expires_in: 600, interval: 1 } })
       if (url.pathname === '/api/connect/poll') { polls += 1; return route.fulfill({ json: polls >= allowAfter ? { status: 'ok', token: TOKEN } : { status: 'pending' } }) }
@@ -154,6 +155,14 @@ try {
     before: { status: 'out', text: false, error: '连不上 LivLiv' }, started: { status: 'in', text: true, error: '' },
     dropped: { status: 'in', text: true, error: '连不上 LivLiv' }, after: { status: 'in', text: true, error: '' },
   }, 'a network drop never signs the app out')
+  // the site restarting (a deploy answers 502 for a moment): the same, not signed out
+  meDown = 502
+  await page.evaluate(async () => (await import('/src/livliv.ts')).refresh())
+  const busy = await account(page), asked502 = meAsked
+  meDown = false
+  const back = await account(page, (a) => meAsked > asked502 && !a.error, 8000)
+  assert.deepEqual({ busy, back }, { busy: { status: 'in', text: true, error: '连不上 LivLiv' }, back: { status: 'in', text: true, error: '' } },
+    'a 502 from the site never signs the app out')
   await context.close()
 
   // a copy of Stage hosted anywhere else (neither the site nor the app): no livliv.ai

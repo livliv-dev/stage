@@ -208,8 +208,11 @@ else {
     event.preventDefault()
     void secrets.flush().finally(() => app.quit())
   })
+  // an AIRI game closes when the app really goes: after its windows, as the editor may first ask Leave / Stay
+  // (mainWindow.ts) and Stay keeps the game. Leave lets the page go, which starts closing it (ipc.ts); quitting waits
+  // for that to finish
   let closingGame = false, gameClosed = false
-  app.on('before-quit', (event) => {
+  app.on('will-quit', (event) => {
     if (gameClosed || !airiGames?.needsClose()) return
     event.preventDefault()
     if (closingGame) return

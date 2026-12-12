@@ -640,13 +640,14 @@ const SCENARIOS = [
     timeout: 60000,
   },
   {
-    name: 'live-failures', about: 'AI 直播: the model keeps failing; tried again after 5 s and 15 s, then the session stops (连续出错 3 次)',
+    name: 'live-failures', about: 'AI 直播: the model service keeps failing (503); tried again after 5, 15, 30, then 60 s, about five minutes in all (waits of 30 s or more run 60 times sooner here), then the session stops (连续出错 8 次)',
+    fastClock: true,
     async run(page, world) {
       await stage(page, { cast: ['Nana'] })
       await ready(page)
       await begin(page)
       world.modelFailures = 99
-      await page.evaluate(() => window.__stage.talk.startLive({ minutes: 5, maxGenerations: 10, warmupSeconds: 0, textOnly: false }))
+      await page.evaluate(() => window.__stage.talk.startLive({ minutes: 240, maxGenerations: 10, warmupSeconds: 0, textOnly: false }))
       await page.waitForFunction(() => window.__stage.conversation().running && window.__stage.conversation().waitingAudience)
       await page.evaluate(async () => (await import('/src/danmaku.ts')).simulate('Aki', '今天聊什么'))
       await idle(page)

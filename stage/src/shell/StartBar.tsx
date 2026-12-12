@@ -7,6 +7,7 @@ import { ChevronDown, Play, X } from 'lucide-react'
 import { tr } from '../i18n'
 import { useBrainConfig } from '../brain'
 import { useConversation, talk } from '../conversation'
+import { useRecording } from '../recording'
 import { useChat } from '../danmaku'
 import { AudiencePanel } from '../AudiencePanel'
 import { participants, store, useScene, ORDERS, type Goal } from '../scene'
@@ -25,9 +26,10 @@ export function useStartLabel(goal: Goal, partner: boolean): string | null {
 
 export function StartButton({ goal, partner, onStart, onBlocked }: { goal: Goal; partner: boolean; onStart: () => void; onBlocked?: (reason: string) => void }) {
   const { scene } = useScene(), conv = useConversation(), options = optionsOf(scene.talk, goal, partner), label = useStartLabel(goal, partner)
+  const rec = useRecording().phase, recordingNow = rec === 'starting' || rec === 'recording'
   if (!label) return null
   const plan = planNow(goal, options), blocked = 'blocked' in plan ? plan.blocked : ''
-  return <button className={`primary start-button${blocked ? ' blocked' : ''}`} disabled={conv.running} title={blocked ? tr(blocked) : undefined}
+  return <button className={`primary start-button${blocked ? ' blocked' : ''}`} disabled={conv.running || (label === '设置模型' && recordingNow)} title={blocked ? tr(blocked) : label === '设置模型' && recordingNow ? tr('正在录制，停止后再设置文字模型') : undefined}
     onClick={() => { if (blocked) onBlocked?.(blocked); else onStart() }}><Play size={14} />{tr(label)}</button>
 }
 

@@ -8,6 +8,15 @@ import { UNREACHABLE_HEADER } from '../../protocol/src/unreachable'
 export class Unreachable extends Error {
   constructor(host: string, cause?: unknown) { super(tr('连不上 {0}，请检查网络后再试', host), { cause }); this.name = 'Unreachable' }
 }
+/** a request that took longer than it may (aiFetch's 45 s), in words: never the browser's "signal timed out". Its name
+ *  stays the browser's, for anything that tells a timeout by its name */
+export class TimedOut extends Error {
+  constructor(host: string, cause?: unknown) { super(tr('{0} 太久没有回应，请稍后再试', host), { cause }); this.name = 'TimeoutError' }
+}
+/** why a request's signal called it off: its time running out as TimedOut, anything else (stopped) as it was */
+export function timedOut(reason: unknown, host: string): unknown {
+  return reason instanceof Error && reason.name === 'TimeoutError' && !(reason instanceof TimedOut) ? new TimedOut(host, reason) : reason
+}
 /** an error of a request that got no answer, as Unreachable; a request called off (its signal) stays as it was */
 export function unreachable(error: unknown, host: string, signal?: AbortSignal | null): unknown {
   if (error instanceof Unreachable || signal?.aborted || (error instanceof Error && error.name === 'AbortError')) return error

@@ -67,7 +67,15 @@ try {
   await page.evaluate(async () => { window.__stage.talk.stop(); await window.__stage.rec.stop() })
   await page.waitForFunction(() => !['starting', 'recording', 'making'].includes(window.__stage.recording().phase), null, { timeout: testTimeout(60000) })
   await page.evaluate(() => window.__stage.rec.reset())
-  report.overRecording = 'a note, no card'
+  // a recording without talk: Set up a model waits until it stops (its card would cover the stop button)
+  await page.evaluate(() => window.__stage.rec.start({ mic: false, talk: false }))
+  await page.waitForFunction(() => window.__stage.recording().phase === 'recording', null, { timeout: testTimeout(30000) })
+  assert.equal(await main.isDisabled(), true, 'Set up a model is off while recording')
+  await page.evaluate(async () => { await window.__stage.rec.stop() })
+  await page.waitForFunction(() => !['starting', 'recording', 'making'].includes(window.__stage.recording().phase), null, { timeout: testTimeout(60000) })
+  await page.evaluate(() => window.__stage.rec.reset())
+  assert.equal(await main.isDisabled(), false, 'and back once it stops')
+  report.overRecording = 'a note, no card; the button waits'
 
   // the start: the model card for this start, the demo as a way out, OpenAI for English, nothing unsaved
   await main.click(); await settings.waitFor()

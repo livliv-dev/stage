@@ -1,7 +1,7 @@
 // The tools on the left (a character, a caption, text, a picture) and the card that adds a character.
 import { useEffect, useRef, useState } from 'react'
 import { Captions, ExternalLink, FolderOpen, Image as ImageIcon, FileBox, Plus, Search, Sparkles, Type, UserPlus, X } from 'lucide-react'
-import { byId, fromFiles, fromKept, fromPngs, mine as accountCharacters, samples, type Pick } from '../library'
+import { byId, fromFiles, fromKept, fromPngs, mine as accountCharacters, samples, UNSAVED, type Pick } from '../library'
 import { PNG_SLOTS, type PngSlot } from '../bodies/png'
 import { forget, kept, type Kept } from '../vault'
 import { bubbleFor, captionBar, newCharacter, store, uid } from '../scene'
@@ -66,7 +66,8 @@ export function AddCharacter({ left, onClose, onSignIn }: { left: number; onClos
   // on livliv.ai/stage, signed in: the account's own characters, to pick instead of typing an id
   const [own, setOwn] = useState<Pick[] | null>(null)
   useEffect(() => { if (features.host === 'site' && signed) void accountCharacters().then(setOwn, (e: Error) => setErr(e.message)) }, [signed])
-  const take = (p: Pick) => { place(p); onClose() }
+  // an import that couldn't be kept in this browser is on the stage all the same: it says it won't be there after a reload
+  const take = (p: Pick) => { place(p); onClose(); if (p.unsaved) ui.say(tr(UNSAVED)) }
   const files = async (f: FileList | File[] | null) => {
     if (!f?.length) return
     try { take(await fromFiles(f)) } catch (e) { setErr((e as Error).message) }

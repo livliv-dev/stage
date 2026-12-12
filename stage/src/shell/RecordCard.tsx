@@ -5,7 +5,7 @@ import { useBrainConfig } from '../brain'
 import { useConversation } from '../conversation'
 import { participants, useScene } from '../scene'
 import { useAccount } from '../livliv'
-import { rec, takeLimit, useRecording } from '../recording'
+import { rec, recording, takeLimit, useRecording } from '../recording'
 import { useActiveSpeech, voiceRoute } from '../voiceApi'
 import { demoFor } from '../demo'
 import { actors } from '../actors'
@@ -83,7 +83,7 @@ export function RecordCard({ onClose, onVoices, onModel }: { onClose: () => void
         <div className="row end">
           {modelFirst
             ? <button className="primary" onClick={onModel}>{tr('设置模型')}</button>
-            : <button className="primary" disabled={r.phase === 'starting'} onClick={() => { void rec.start({ mic, talk: talks }); onClose() }}><i className="rec-dot" />{silent ? tr("录无声视频") : tr("开始录制")}</button>}
+            : <button className="primary" disabled={r.phase === 'starting'} onClick={() => void rec.start({ mic, talk: talks }).then(() => { if (recording().phase !== 'error') onClose() })}><i className="rec-dot" />{silent ? tr("录无声视频") : tr("开始录制")}</button>}
         </div>
       </>}
       {r.phase === 'recording' && <div className="row end recording">

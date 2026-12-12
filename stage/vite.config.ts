@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import pkg from './package.json' with { type: 'json' }
 import { pageHead } from './src/core/head.ts'
+import { noticesText, thirdParties } from './scripts/thirdParty.ts'
 import products from '../protocol/src/product.json' with { type: 'json' }
 
 const api = `http://127.0.0.1:${process.env.LM_API_PORT || 8000}`
@@ -18,6 +19,14 @@ export default defineConfig({
       for (const name of ['LICENSE', 'DEPENDENCY-NOTICES.txt']) {
         this.emitFile({ type: 'asset', fileName: 'licenses/airi-' + name + (name.endsWith('.txt') ? '' : '.txt'), source: readFileSync(new URL(name, directory)) })
       }
+    },
+  }, {
+    // every package the bundle took code, styles or fonts from, with its licence text (scripts/thirdParty.ts); linked
+    // from Settings → 通用 → 关于. The byte-order mark keeps it UTF-8 where it is served with no charset
+    name: 'third-party-notices',
+    generateBundle() {
+      const text = noticesText(thirdParties(this.getModuleIds()), { product: (site ? products.site : products.app).name, version: pkg.version, apache: readFileSync(new URL('../LICENSE', import.meta.url), 'utf8') })
+      this.emitFile({ type: 'asset', fileName: 'licenses/THIRD-PARTY-NOTICES.txt', source: '\ufeff' + text })
     },
   }],
   // the version the About section shows (keep it the same as electron-builder.stage.yml's extraMetadata.version)

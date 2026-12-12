@@ -221,7 +221,11 @@ export default function App() {
       return true
     } catch (error) {
       // no model yet: its card, for this start, before anything has begun
-      if (error instanceof NeedsModel) { store.setMode('edit'); ui.openModels('chat', true); startAfterModel.current = true; return false }
+      if (error instanceof NeedsModel) {
+        // never a card over a recording that is going on (started without talk): its stop button would be under it
+        if (recording().phase === 'starting' || recording().phase === 'recording') { ui.say(tr('正在录制，停止后再设置文字模型')); return false }
+        store.setMode('edit'); ui.openModels('chat', true); startAfterModel.current = true; return false
+      }
       ui.say((error as Error).message)
       return false
     }

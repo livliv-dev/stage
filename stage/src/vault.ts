@@ -30,8 +30,10 @@ async function run<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBReq
     tx.onabort = () => reject(tx.error ?? r.error ?? new Error('Project storage transaction was aborted'))
   })
 }
+/** keeps an imported character's files in this browser for next time. Fails when they can't be kept (storage full,
+ *  a private window): the character is on the stage now, from memory, but gone after a reload; the caller says so */
 export async function keep(k: Kept, files: Map<string, Blob>) {
-  try { await run('readwrite', (s) => s.put({ ...k, files: [...files] })) } catch { /* The current session retains its model files. */ }
+  await run('readwrite', (s) => s.put({ ...k, files: [...files] }))
 }
 export async function kept(): Promise<Kept[]> {
   try {

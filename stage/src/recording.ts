@@ -2,12 +2,13 @@ import { PRODUCT } from './core/product'
 import { tr } from './i18n'
 // Recording the whole stage: 录制 takes it down while it plays (tape.ts; the microphone too when asked, the conversation
 // started with it when asked), 停止 makes the video (render.ts), kept here until it is saved or a new take starts.
-// A take stops by itself at MAX_SECONDS. Stopping a take that started the conversation stops that conversation too
-// (not one started after it). A take whose video fails is kept, to make it again.
+// A take stops by itself at MAX_SECONDS, or where a sound being taken down fails (the video is made of what came
+// before, and says so). Stopping a take that started the conversation stops that conversation too (not one started
+// after it). A take whose video fails is kept, to make it again. A browser that can't make the video refuses to record.
 import { useSyncExternalStore } from 'react'
 import { conversation, talk } from './conversation'
 import { registerRecording } from './sessions/recordingOutput'
-import { renderTake, type Made } from './render'
+import { renderTake, videoCodecs, type Made } from './render'
 import { store } from './scene'
 import { MAX_SECONDS, record, type Recorder, type Take } from './tape'
 import { features } from './core/platform'
@@ -63,8 +64,12 @@ export const rec = {
     if (state.phase === 'recording' || state.phase === 'starting' || state.phase === 'making') return
     kept = null
     set({ phase: 'starting', made: null, error: '', progress: 0, retry: false })
+    // the video is made after the take, by the scene's size as it starts (render.ts): a browser that can't make it
+    // says so now, not after a take that could never become one
+    const { width, height } = store.get()
+    if (!(await videoCodecs(width, height).catch(() => null))) { set({ phase: 'error', error: tr("这台设备做不了 MP4 视频，没法录制。更新浏览器或系统后再试") }); return }
     try {
-      recorder = await record(o.mic, (error) => set({ error: error?.message ?? '' }))
+      recorder = await record(o.mic, (error) => set({ error: error?.message ?? '' }), () => void rec.stop())
     } catch (e) {
       set({ phase: 'error', error: o.mic ? tr("麦克风没有打开：{0}", (e as Error).message) : (e as Error).message })
       return
@@ -84,7 +89,10 @@ export const rec = {
     stopTalk?.(); stopTalk = null
     let take
     try { take = await r.stop() } catch (error) { set({ phase: 'error', error: (error as Error).message }); return }
-    if (take.seconds < 0.5) { set({ phase: 'idle' }); return }
+    // a sound that failed ended the take: what came before it is kept, and the video says it stopped early
+    const early = r.failure ? tr("录制提前停了：{0}", r.failure.message) : ''
+    if (take.seconds < 0.5) { set(early ? { phase: 'error', error: early } : { phase: 'idle' }); return }
+    if (early) set({ error: early })
     await make(take)
   },
 

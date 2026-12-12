@@ -11,6 +11,7 @@ import { LIVE_FAILURES, spend } from '../src/sessions/budget'
 import { setChance } from '../src/sessions/chance'
 import { clock, setClock } from '../src/sessions/clock'
 import { NeedModel, VoiceFailed } from '../src/sessions/errors'
+import { Unreachable } from '../src/request'
 import { Inbox } from '../src/sessions/queue'
 import { current, order, Run } from '../src/sessions/run'
 import { handOver, runSession, turnPublic, type Env, type Policy } from '../src/sessions/runner'
@@ -345,6 +346,53 @@ test('直播间: a failed turn is tried again after 5 s, then 15 s; the session 
   await time.run(done); await done
   assert.equal(env.s.ended, tr('连续出错 {0} 次，已停止', LIVE_FAILURES))
   assert.equal(env.s.error, 'down')
+})
+
+/** the network down for `seconds` from now: every model call fails as no answer at all, as the browser's would */
+function dropFor(env: Fake, seconds: number) {
+  const back = time.now + seconds * 1000, model = env.model
+  env.model = { ...model, reply: (request, signal) => time.now < back ? once(async () => { throw new Unreachable('api.example.test') }) : model.reply(request, signal) }
+}
+
+test('直播间: a network drop is ridden out for about five minutes (tried again after 5, 15, 30, then 60 s), then the viewer is answered', async () => {
+  for (const seconds of [15, 20, 21, 30, 120, 280]) {
+    const env = fakeStage([nana], { mode: 'live', scope: 'public' })
+    env.inbox.push(viewer('q'))
+    dropFor(env, seconds)
+    const { done } = live(env)
+    await time.run(done, () => env.said.length === 1)
+    assert.deepEqual(env.said, ['NANA 1 @Viewer'], `answered after a ${seconds} s drop (${env.log.join(' | ')})`)
+    assert.equal(env.s.running, true)
+    current()?.controller.abort(); await done
+  }
+  const env = fakeStage([nana], { mode: 'live', scope: 'public' })
+  env.inbox.push(viewer('q'))
+  dropFor(env, 600)
+  const started = time.now, { done } = live(env)
+  await time.run(done); await done
+  assert.deepEqual(env.log.filter((x) => x.startsWith('retry')).map((x) => x.split(' ')[2]), ['5', '15', '30', '60', '60', '60', '60'])
+  assert.equal(time.now - started, 290_000, 'it gives up after about five minutes')
+  assert.equal(env.s.ended, tr('连续出错 {0} 次，已停止', 8))
+})
+
+test('直播间: a busy or failing service (429, 5xx) is waited out the same way; a refused key, points or model (401, 402, 403, 404) stops it at once, saying why', async () => {
+  const refused = (status: number, text: string) => Object.assign(new Error(text), { status })
+  const env = fakeStage([nana], { mode: 'live', scope: 'public' })
+  env.inbox.push(viewer('q'))
+  env.fail.push(refused(429, 'busy'), refused(503, 'down'), refused(500, 'down'), refused(502, 'down'))
+  const { done } = live(env)
+  await time.run(done, () => env.said.length === 1)
+  assert.deepEqual(env.log.filter((x) => x.startsWith('retry')), ['retry in 5 s', 'retry in 15 s', 'retry in 30 s', 'retry in 60 s'])
+  current()?.controller.abort(); await done
+  for (const [status, text] of [[401, '密钥不对'], [402, '积分用完了'], [403, '这个密钥用不了这个模型'], [404, '没有这个模型']] as const) {
+    const env = fakeStage([nana], { mode: 'live', scope: 'public' })
+    env.inbox.push(viewer('q'))
+    env.fail.push(refused(status, text))
+    const { done } = live(env)
+    await time.run(done); await done
+    assert.deepEqual([env.s.running, env.s.error, env.s.ended, env.s.generations], [false, text, tr('会话因错误停止'), 1], `${status}: stopped at once`)
+    assert.ok(!env.log.some((x) => x.startsWith('retry')), `${status}: not tried again`)
+  }
 })
 
 test('直播间: a game still playing keeps it open past its generations; its event is answered by the game character', async () => {

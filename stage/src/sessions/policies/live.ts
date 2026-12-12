@@ -2,12 +2,13 @@ import { tr } from '../../i18n'
 // The 直播间 (AI 来开播): the AI characters answer viewers' messages (one at a time, at least six seconds apart),
 // external and game events, and you; with no chat they wait quietly or speak up now and then (warm-up). It is public,
 // runs within its minutes (every voice silenced when they are up) and generations, and rides out a failed turn (tried
-// again after 5 s, then 15 s; it stops at the third in a row). On AIRI it can play a game: a game playing when the
-// generations are spent keeps it open until the game is done.
+// again after 5 s, then 15 s; it stops at the third in a row): a network drop or a busy service for about five minutes
+// (budget.ts OUTAGE_SECONDS), while a refused key, points or model stops it at once. On AIRI it can play a game: a game
+// playing when the generations are spent keeps it open until the game is done.
 import type { Chat } from '../../danmaku'
-import { GenerationLimit, LIVE_FAILURES, RETRY_SECONDS, warmupNow, type LiveOptions } from '../budget'
+import { GenerationLimit, OUTAGE_SECONDS, RETRY_SECONDS, warmupNow, type LiveOptions } from '../budget'
 import { clock } from '../clock'
-import { NeedModel, VoiceFailed } from '../errors'
+import { failureKind, NeedModel, VoiceFailed } from '../errors'
 import { order, type Run } from '../run'
 import { freely, takePick } from '../speakers'
 import type { Env, Policy } from '../runner'
@@ -28,7 +29,7 @@ export type LiveSetup = {
 
 export function livePolicy(run: Run, env: Env, setup: LiveSetup): Policy {
   const { options } = setup
-  let lastReply = clock.now() - 6000, failures = 0, replyToOwner = false, turnsBefore = 0
+  let lastReply = clock.now() - 6000, failures = 0, gaveUp = false, replyToOwner = false, turnsBefore = 0
   /** a viewer's message whose answer failed: answered when it is tried again */
   let retryChat: Chat | null = null
   const answered = () => { retryChat = null; replyToOwner = false; run.event = null }
@@ -63,16 +64,18 @@ export function livePolicy(run: Run, env: Env, setup: LiveSetup): Policy {
     },
     settled() { failures = 0; lastReply = clock.now(); env.set({ waitingAudience: true, error: '' }) },
     failedTurn(error, turn) {
-      if ((setup.airi && (setup.game || setup.airi.windowId)) || error instanceof NeedModel || error instanceof GenerationLimit) return null
+      const kind = failureKind(error)
+      if ((setup.airi && (setup.game || setup.airi.windowId)) || error instanceof NeedModel || error instanceof GenerationLimit || kind === 'refused') return null
       // A streamed reply may already have delivered a sentence. Retry only the input that is still unanswered.
       if (setup.airi ? env.state().turns !== turnsBefore : error instanceof VoiceFailed) answered()
       else retryChat = turn.viewer ?? null
-      if (++failures >= LIVE_FAILURES) return null
-      return RETRY_SECONDS[failures - 1] * 1000
+      const waits = kind === 'outage' ? OUTAGE_SECONDS : RETRY_SECONDS
+      if (++failures > waits.length) { gaveUp = true; return null }
+      return waits[failures - 1] * 1000
     },
     ended: {
       limit: tr("已达到本次生成次数上限"), needModel: 'live',
-      failure: (error) => ({ error: setup.describe(error), ended: failures >= LIVE_FAILURES ? tr("连续出错 {0} 次，已停止", LIVE_FAILURES) : tr("会话因错误停止") }),
+      failure: (error) => ({ error: setup.describe(error), ended: gaveUp ? tr("连续出错 {0} 次，已停止", failures) : tr("会话因错误停止") }),
       reset: { speaking: null, waiting: null, waitingAudience: false, retryAt: 0, engine: undefined, game: undefined }, silence: 'all',
     },
   }

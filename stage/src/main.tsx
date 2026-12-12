@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import Output from './Output'
 import { TabGate } from './TabGate'
+import { ErrorBoundary } from './ErrorBoundary'
 import { isOutput } from './link'
 import { actors, onHeard } from './actors'
 import { conversation, onConv, talk } from './conversation'
@@ -25,5 +26,6 @@ if (import.meta.env.DEV) Object.assign(window, { __stage: { onHeard, onConv, act
 // the desktop app: keys saved the old way move to the system's encrypted store, all at once as it starts
 if (!isOutput) void migrateKeys()
 
-// ?output=1: the output window (Output.tsx), else the editor
-createRoot(document.getElementById('root')!).render(<StrictMode>{isOutput ? <Output /> : <TabGate><App /></TabGate>}</StrictMode>)
+// ?output=1: the output window (Output.tsx), else the editor (an error while drawing it: ErrorBoundary.tsx, not a blank
+// window)
+createRoot(document.getElementById('root')!).render(<StrictMode>{isOutput ? <Output /> : <ErrorBoundary><TabGate><App /></TabGate></ErrorBoundary>}</StrictMode>)

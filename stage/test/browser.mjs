@@ -47,6 +47,8 @@ try {
         const body = route.request().postDataJSON()
         calls.push(body)
         if (replyMode === 'slow') await new Promise((r) => setTimeout(r, 1500))
+        if (replyMode === 'empty') { await route.fulfill({ json: { choices: [{ message: { content: '' } }] } }).catch(() => {}); return }
+        if (replyMode === 'broke') { await route.fulfill({ status: 402, json: { error: { message: 'Insufficient Balance' } } }).catch(() => {}); return }
         await route.fulfill({ json: { choices: [{ message: { content: JSON.stringify({ text: '收到你的弹幕了，一起聊聊吧。', emotion: 'happy', action: 'nod', to: null, look: '观众' }) } }] } }).catch(() => {})
       } else if (url.pathname.endsWith('/audio/transcriptions')) { asrCalls++; if (asrSlow) await new Promise((resolve) => { releaseAsr = resolve }); await route.fulfill({ json: { text: 'fixture human voice' } }).catch(() => {}); asrResponses++
       } else if (url.pathname.endsWith('/audio/speech')) {
@@ -116,6 +118,16 @@ try {
   assert.equal(calls.length, 2); assert.match((await state()).ended, /次数上限/)
   await page.screenshot({ path: join(artifacts, 'ai-session.png') })
   report.live = 'wait, pause/resume, deduplication, separated audience input, voice and generation limit'
+  // a reply with nothing in it (a reasoning model that spent its limit thinking) fails the turn in words, never a line
+  // "……"; a provider out of credit (402) says so
+  const turn = (mode) => { replyMode = mode; return page.evaluate(async () => {
+    const { makeBrain, loadBrainConfig } = await import('/src/brain.ts')
+    const me = window.__stage.store.get().items.find((i) => i.kind === 'character')
+    const ask = { me, others: [], humans: [], topic: '', lines: [], layout: [me.name], role: null, cutIn: false, language: 'auto', viewer: null }
+    try { return { text: (await makeBrain(loadBrainConfig()).reply(ask, new AbortController().signal)).text } } catch (error) { return { error: error.message } }
+  }) }
+  report.replies = { empty: await turn('empty'), broke: await turn('broke'), ok: await turn('ok') }
+  assert.deepEqual(report.replies, { empty: { error: '模型没有回复内容，再试一次或换一个模型' }, broke: { error: '这家服务的余额不足，充值后再试' }, ok: { text: '收到你的弹幕了，一起聊聊吧。' } })
   // A model request stopped in flight cannot publish a late reply.
   replyMode = 'slow'
   await start.click()
@@ -172,6 +184,22 @@ try {
     await page.keyboard.press('Escape')
     report.badImport = 'a file that is not a character is refused in the add card, in words; nothing placed or kept'
   }
+  // a character this browser can't keep (its storage full): placed all the same, and the editor says it won't be there
+  // after a reload
+  {
+    const characters = () => page.evaluate(() => window.__stage.store.get().items.filter((i) => i.kind === 'character').map((i) => i.id))
+    const kept = () => page.evaluate(async () => (await (await import('/src/vault.ts')).kept()).length)
+    const [placed, keptBefore] = [await characters(), await kept()]
+    await page.evaluate(() => { const put = window.__put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (...args) { const request = put.apply(this, args); this.transaction.abort(); return request } })
+    if (!(await page.locator('.popover.add').isVisible())) await page.locator('.rail button.tool', { hasText: '角色' }).click()
+    await page.locator('.popover.add input[type=file][accept=".livliv,.zip,.vrm"]').setInputFiles({ name: 'unkept.vrm', mimeType: 'application/octet-stream', buffer: Buffer.from(vrm) })
+    await page.locator('.toast', { hasText: '已放到舞台上，但没能存进这台电脑（空间不够或是无痕窗口），重新加载后会不见' }).waitFor()
+    await page.evaluate(() => { IDBObjectStore.prototype.put = window.__put })
+    const now = await characters(), added = now.filter((id) => !placed.includes(id))
+    assert.equal(added.length, 1, 'placed'); assert.equal(await kept(), keptBefore, 'not kept')
+    await page.evaluate((id) => window.__stage.store.remove(id), added[0])
+    report.unkept = 'an import the browser can\'t keep is placed, and the editor says it is gone after a reload'
+  }
   // a picture slot of PNG 立绘 takes PNG, WebP or GIF: a JPEG dropped on one is refused there and then, in words
   {
     if (!(await page.locator('.popover.add').isVisible())) await page.locator('.rail button.tool', { hasText: '角色' }).click()
@@ -188,7 +216,23 @@ try {
   const output = await popup; output.on('pageerror', (e) => errors.push('output: ' + e.message))
   await output.waitForSelector('canvas.character'); await output.waitForTimeout(1000)
   assert.equal(await output.locator('canvas.character').count(), 3); assert.equal(await output.locator('.topbar').count(), 0)
-  await output.screenshot({ path: join(artifacts, 'output-three-formats.png'), omitBackground: true }); await output.close()
+  await output.waitForFunction(() => [...window.__stage.actors.values()].every((a) => a.status === 'ready'))
+  await output.screenshot({ path: join(artifacts, 'output-three-formats.png'), omitBackground: true })
+  // noopener: the output has a renderer of its own, and its WebGL contexts don't take the editor's. Chromium keeps 16
+  // live per renderer: 13 more in the output fit beside its own two, but not beside the editor's two as well
+  assert.equal(await output.evaluate(() => window.opener), null)
+  report.ownRenderer = await output.evaluate(() => {
+    window.__contexts = Array.from({ length: 13 }, () => { const c = document.createElement('canvas'); c.width = c.height = 8; const gl = c.getContext('webgl'); gl.clear(gl.COLOR_BUFFER_BIT); return gl })
+    return window.__contexts.filter((gl) => gl.isContextLost()).length
+  })
+  await output.waitForTimeout(500)
+  report.ownRenderer = { outputLost: await output.evaluate(() => [...window.__stage.actors.values()].filter((a) => a.player.contextLost).length + window.__contexts.filter((gl) => gl.isContextLost()).length), editorLost: await page.evaluate(() => [...window.__stage.actors.values()].filter((a) => a.player.contextLost).length) }
+  assert.deepEqual(report.ownRenderer, { outputLost: 0, editorLost: 0 })
+  // a GPU reset in the output: its badge and button stay off air (the editor shows its own, above)
+  await output.evaluate(() => { const a = [...window.__stage.actors.values()].find((a) => a.format !== 'png'); a.player.onContextLost() })
+  await output.locator('.badge.err').waitFor({ state: 'attached' })
+  assert.equal(await output.locator('.badge.err').isVisible(), false)
+  await output.close()
   await page.evaluate(async () => { await window.__stage.rec.start({ mic: false, talk: false }) })
   await page.waitForTimeout(1200)
   await page.evaluate(async () => { const a = [...window.__stage.actors.values()].find((a) => a.item.lines === 'ai'); await a.speak('录制测试', 'happy', 'nod') })

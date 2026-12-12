@@ -24,20 +24,27 @@ export const onMsg = (f: (m: Msg) => void) => { handlers.add(f); return () => { 
 
 // editor: is an output window open (it says so every 2 s)?
 let seen = 0
+/** when an output window was last asked for (0: none waiting to say hello) */
+let asked = 0
 if (!isOutput) onMsg((m) => {
   if (m.t === 'hello' || m.t === 'alive') seen = performance.now()
-  else if (m.t === 'bye') seen = 0
+  else if (m.t === 'bye') seen = asked = 0
 })
 export const outputOpen = () => !isOutput && seen > 0 && performance.now() - seen < 5000
 
 /** opens the output window at the scene's own pixels, for OBS to capture it sharp, or as big as fits the screen (the
- *  40 leaves room for a title bar). A transparent scene gets a see-through window: the shell makes it (security.ts) */
+ *  40 leaves room for a title bar). A transparent scene gets a see-through window: the shell makes it (security.ts).
+ *  noopener: the browser gives it a renderer process of its own, so its characters' WebGL contexts don't count against
+ *  the editor's (contexts.ts: a renderer keeps 16 live, the desktop app 32). It then can't be found again by its name:
+ *  one asked for under 5 s ago that hasn't said hello yet is not asked for again */
 export function openOutput(w: number, h: number, clear: boolean) {
+  if (asked && seen < asked && performance.now() - asked < 5000) return
+  asked = performance.now()
   const k = Math.min(1 / (window.devicePixelRatio || 1), screen.availWidth / w, (screen.availHeight - 40) / h)
-  window.open(`${location.pathname}?output=1${clear ? '&clear=1' : ''}`, 'livliv-stage-output', `width=${Math.round(w * k)},height=${Math.round(h * k)}`)
+  window.open(`${location.pathname}?output=1${clear ? '&clear=1' : ''}`, 'livliv-stage-output', `width=${Math.round(w * k)},height=${Math.round(h * k)},noopener`)
 }
 
-export function closeOutput() { post({ t: 'close' }); seen = 0 }
+export function closeOutput() { post({ t: 'close' }); seen = asked = 0 }
 
 /** the scene's size or its see-through changed: only a new window can take that */
 export function reopenOutput(w: number, h: number, clear: boolean) {

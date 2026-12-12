@@ -66,9 +66,10 @@ export async function api(url: string, init: RequestInit = {}) {
 const post = (url: string, body: unknown, signal?: AbortSignal) =>
   api(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal })
 
-/** who is signed in (asked once at start, and after a voice was refused). Asking with no answer (the network down)
- *  changes no sign-in: it is asked again once the system says the network is back, and after 5 s, 10 s, … at most a
- *  minute apart, until it answers */
+/** who is signed in (asked once at start, and after a voice was refused). Asking with no answer (the network down),
+ *  or while the site is busy or restarting (429, 5xx: a deploy answers 502 for a moment), changes no sign-in: it is
+ *  asked again once the system says the network is back, and after 5 s, 10 s, … at most a minute apart, until it
+ *  answers */
 let refreshVersion = 0, again: ReturnType<typeof setTimeout> | undefined, againMs = 5000
 export async function refresh() {
   const version = ++refreshVersion, session = token()
@@ -92,7 +93,8 @@ export async function refresh() {
       : { status: 'out', email: '', points: 0, ...FREE, prices, ...(lapsed ? { error: tr("登录过期了，重新登录一下") } : {}) })
   } catch (error) {
     if (version !== refreshVersion || token() !== session) return
-    if (error instanceof Unreachable) {
+    const status = (error as { status?: number }).status ?? 0
+    if (error instanceof Unreachable || status === 429 || status >= 500) {
       again = setTimeout(() => void refresh(), againMs); againMs = Math.min(60_000, againMs * 2)
       // signed in, it stays so (livliv.ai's text and voices with it) until the site answers
       if (account.status === 'in') { set({ error: tr("连不上 LivLiv") }); return }

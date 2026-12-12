@@ -177,13 +177,16 @@ export function SpeechForm({ forCharacter, onDone }: { forCharacter?: string; on
   }, [cur.provider, ofModel?.provider, ofModel?.base, ofModel?.key, mode, voiceboxInUse])
   const off = mode !== 'own'
   const [voices, setVoices] = useState<ApiVoice[]>([])
+  const [voicesError, setVoicesError] = useState('')
   const [st, setSt] = useState<{ busy?: boolean; ok?: string; err?: string }>({})
   const p = speechProviderOf(d)
-  // the voices it offers, once the address and key have stopped changing
+  // the voices it offers, once the address and key have stopped changing; why not, when the list can't be had
   useEffect(() => {
+    setVoicesError('')
     if (off || d.provider === 'voicebox' || !/^https?:\/\/[^/]+/.test(d.base) || (!d.key && !p.noKey)) return
-    const t = setTimeout(() => void listVoices(d).then(setVoices), 600)
-    return () => clearTimeout(t)
+    let current = true
+    const t = setTimeout(() => void listVoices(d).then((list) => { if (current) setVoices(list) }, (error: Error) => { if (current) { setVoices([]); setVoicesError(error.message) } }), 600)
+    return () => { current = false; clearTimeout(t) }
   }, [off, d.provider, d.base, d.key])  // eslint-disable-line react-hooks/exhaustive-deps
   const choose = (id: string) => {
     modeEdited.current = true; setMode('own'); setSt({})
@@ -263,6 +266,7 @@ export function SpeechForm({ forCharacter, onDone }: { forCharacter?: string; on
           </select>
           : <input list="speech-voices" value={d.voice} placeholder={tr('按角色自动分配')} onChange={(e) => setD({ ...d, voice: e.target.value })} />}</label>
       </div>
+      {voicesError && <p className="hint error">{tr('没能载入音色列表：{0}', voicesError)}</p>}
       <datalist id="speech-voices">{voices.map((v) => <option key={v.id} value={v.id} />)}</datalist>
       <label className="field"><span>{tr("识别模型")}</span><input value={d.asr} placeholder={tr("按住说话用")} onChange={(e) => setD({ ...d, asr: e.target.value })} /></label>
       {st.err && <p className="hint error">{st.err}</p>}

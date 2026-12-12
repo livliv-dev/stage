@@ -55,10 +55,12 @@ export function onTape(take: Pick<Take, 't0' | 'cuts'>, ms: number) {
 /** the longest take: about 45 MB of poses for three characters, an 8 Mbit/s video of some 600 MB */
 export const MAX_SECONDS = 10 * 60
 
-export type Recorder = { take: Take; readonly inputError: Error | null; stop(): Promise<Take>; cancel(): void }
+/** failure: a sound that stopped being taken down (its recorder failed); the take ends there, and keeps what it has */
+export type Recorder = { take: Take; readonly inputError: Error | null; readonly failure: Error | null; stop(): Promise<Take>; cancel(): void }
 
-/** starts taking down the stage (mic: the microphone too) */
-export async function record(mic: boolean, inputStatus?: (error: Error | null) => void): Promise<Recorder> {
+/** starts taking down the stage (mic: the microphone too). onFailure: a sound's recorder failed (what it took down so
+ *  far is kept): stop the take there */
+export async function record(mic: boolean, inputStatus?: (error: Error | null) => void, onFailure?: (error: Error) => void): Promise<Recorder> {
   // the microphone first: it may be refused, and then nothing has started
   let microphoneId = inputs().microphone, inputRun = 0, offInput = () => {}, inputError: Error | null = null
   const stream = mic ? await navigator.mediaDevices.getUserMedia({ audio: microphoneConstraints() }) : null
@@ -132,16 +134,18 @@ export async function record(mic: boolean, inputStatus?: (error: Error | null) =
   // Keep the original source for export even when a friend leaves and releases their session assets.
   for (const actor of actors.values()) if (actor.status === 'ready') pose(actor)
   let failure: Error | null = null
+  const fail = (error: Error) => { if (failure) return; failure = error; onFailure?.(error) }
   type Capture = { stream: MediaStream; stop(): void; done: Promise<void> }
   const captures: Capture[] = [], active = new Map<string, Capture & { sound: Take['remote'][number] }>()
-  function capture(source: MediaStream, sound: { blob: Blob; at: number }) {
+  /** what: the words for this sound when its recorder fails */
+  function capture(source: MediaStream, sound: { blob: Blob; at: number }, what: string) {
     const recorder = new MediaRecorder(source), chunks: Blob[] = []
     let finish!: () => void
     const done = new Promise<void>((resolve) => { finish = resolve })
     recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data) }
     recorder.onstart = () => { sound.at = sec() }
     recorder.onstop = () => { sound.blob = new Blob(chunks, { type: recorder.mimeType }); finish() }
-    recorder.onerror = (event) => { failure = new Error(tr("好友联播声音录制失败"), { cause: event }); finish() }
+    recorder.onerror = (event) => { sound.blob = new Blob(chunks, { type: recorder.mimeType }); fail(new Error(what, { cause: event })); finish() }
     const value = { stream: source, stop: () => { if (recorder.state !== 'inactive') recorder.stop() }, done }
     // kept for stop() to wait on only once it has started: one that never started never ends
     recorder.start(1000); captures.push(value)
@@ -155,21 +159,22 @@ export async function record(mic: boolean, inputStatus?: (error: Error | null) =
       let value = active.get(source.id)
       if (!value) {
         const sound = { blob: new Blob(), at: sec(), gain: [{ at: performance.now(), value: source.volume }] }
-        take.remote.push(sound); value = { ...capture(source.stream, sound), sound }; active.set(source.id, value)
+        take.remote.push(sound); value = { ...capture(source.stream, sound, tr("好友联播声音录制失败")), sound }; active.set(source.id, value)
       } else if (value.sound.gain.at(-1)?.value !== source.volume) value.sound.gain.push({ at: performance.now(), value: source.volume })
     }
   }
   try {
-    if (stream) { take.mic = { blob: new Blob(), at: 0 }; capture(microphone!.output.stream, take.mic) }
+    if (stream) { take.mic = { blob: new Blob(), at: 0 }; capture(microphone!.output.stream, take.mic, tr("麦克风的声音断了")) }
     updateSounds()
-    offs.push(onRemoteSounds(() => { try { updateSounds() } catch (error) { failure = error as Error } }))
-    offs.push(onActors(() => { try { updateSounds() } catch (error) { failure = error as Error } }))
+    offs.push(onRemoteSounds(() => { try { updateSounds() } catch (error) { fail(new Error(tr("好友联播声音录制失败"), { cause: error })) } }))
+    offs.push(onActors(() => { try { updateSounds() } catch (error) { fail(new Error(tr("好友联播声音录制失败"), { cause: error })) } }))
   } catch (error) { offs.forEach((off) => off()); captures.forEach((value) => value.stop()); closeMicrophone(); throw error }
   const end = () => { offs.forEach((off) => off()); endWait(); take.seconds = sec(); captures.forEach((value) => value.stop()); closeMicrophone() }
   return {
     take,
     get inputError() { return inputError },
-    async stop() { end(); await Promise.all(captures.map((value) => value.done)); if (failure) throw failure; return take },
+    get failure() { return failure },
+    async stop() { end(); await Promise.all(captures.map((value) => value.done)); return take },
     cancel: end,
   }
 }

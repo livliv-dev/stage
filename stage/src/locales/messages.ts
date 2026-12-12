@@ -179,6 +179,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "共享角色已更换，好友联播已结束": {"zh-Hans":"共享角色已更换，好友联播已结束","zh-Hant":"共享角色已更換，好友聯播已結束","en":"Shared character changed; collab ended","ja":"共有キャラクターが変更されたため、コラボを終了しました"},
   "好友联播声音录制失败": {"zh-Hans":"好友联播声音录制失败","zh-Hant":"好友聯播聲音錄製失敗","en":"Could not record collab audio","ja":"コラボ音声を録音できませんでした"},
   "双人聊天": {"zh-Hans":"双人聊天","zh-Hant":"雙人聊天","en":"Two-character chat","ja":"2人で会話"},
+  "麦克风的声音断了": {"zh-Hans": "麦克风的声音断了", "zh-Hant": "麥克風的聲音斷了", "en": "the microphone cut out", "ja": "マイクの音声が途切れました"},
   "房主已结束好友联播": {"zh-Hans":"房主已结束好友联播","zh-Hant":"房主已結束好友聯播","en":"The host ended the collab","ja":"ホストがコラボを終了しました"},
   "房主已移除你的好友联播连接": {"zh-Hans":"房主已移除你的好友联播连接","zh-Hant":"房主已移除你的好友聯播連接","en":"The host removed you from the collab","ja":"ホストによってコラボから退出しました"},
   "好友联播人数已满": {"zh-Hans":"好友联播人数已满","zh-Hant":"好友聯播人數已滿","en":"The collab is full","ja":"コラボの定員に達しました"},
@@ -1447,6 +1448,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
     "en": "Default voice",
     "ja": "標準の声"
   },
+  "没能载入音色列表：{0}": {"zh-Hans": "没能载入音色列表：{0}", "zh-Hant": "沒能載入音色列表：{0}", "en": "Couldn't load voices: {0}", "ja": "声の一覧を読み込めませんでした：{0}"},
   "识别模型": {
     "zh-Hans": "识别模型",
     "zh-Hant": "辨識模型",
@@ -3049,6 +3051,8 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
     "en": "Reload",
     "ja": "再読み込み"
   },
+  "出了点问题，页面停了下来": {"zh-Hans": "出了点问题，页面停了下来", "zh-Hant": "出了點問題，頁面停了下來", "en": "Something went wrong and the page stopped", "ja": "問題が起きて、ページが止まりました"},
+  "重新加载就能继续。": {"zh-Hans": "重新加载就能继续。", "zh-Hant": "重新加載就能繼續。", "en": "Reload to carry on.", "ja": "再読み込みすると続けられます。"},
   "字幕 · 所有人": {
     "zh-Hans": "字幕 · 所有人",
     "zh-Hant": "字幕 · 所有人",
@@ -3247,6 +3251,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
     "en": "Could not connect to {0}. Check your network and try again",
     "ja": "{0}に接続できません。ネットワークを確認してもう一度お試しください"
   },
+  "{0} 太久没有回应，请稍后再试": {"zh-Hans": "{0} 太久没有回应，请稍后再试", "zh-Hant": "{0} 太久沒有回應，請稍後再試", "en": "{0} took too long to answer. Try again later", "ja": "{0} の応答に時間がかかりすぎています。しばらくしてからもう一度お試しください"},
   "密钥不对": {
     "zh-Hans": "密钥不对",
     "zh-Hant": "金鑰不對",
@@ -3259,18 +3264,21 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
     "en": "This key cannot access this model",
     "ja": "このキーではモデルを利用できません"
   },
+  "这个密钥用不了这个语音模型": {"zh-Hans": "这个密钥用不了这个语音模型", "zh-Hant": "這個金鑰用不了這個語音模型", "en": "This key can't use this speech model", "ja": "このキーではこの音声モデルを利用できません"},
   "没有这个模型，换一个试试": {
     "zh-Hans": "没有这个模型，换一个试试",
     "zh-Hant": "沒有這個模型，換一個試試",
     "en": "Model not found; choose another one",
     "ja": "モデルが見つかりません。別のモデルを選んでください"
   },
+  "没有这个音色或语音模型，换一个试试": {"zh-Hans": "没有这个音色或语音模型，换一个试试", "zh-Hant": "沒有這個音色或語音模型，換一個試試", "en": "Voice or speech model not found; choose another one", "ja": "声または音声モデルが見つかりません。別のものを選んでください"},
   "额度用完了，或者请求太快": {
     "zh-Hans": "额度用完了，或者请求太快",
     "zh-Hant": "額度用完了，或者請求太快",
     "en": "Quota exhausted or too many requests",
     "ja": "利用枠の上限、またはリクエスト数の制限に達しました"
   },
+  "这家服务的余额不足，充值后再试": {"zh-Hans": "这家服务的余额不足，充值后再试", "zh-Hant": "這家服務的餘額不足，儲值後再試", "en": "Your balance at this service has run out. Top it up and try again.", "ja": "このサービスの残高が足りません。チャージしてからもう一度お試しください"},
   "这家服务暂时出问题了，稍后再试": {
     "zh-Hans": "这家服务暂时出问题了，稍后再试",
     "zh-Hant": "這家服務暫時出問題了，稍後再試",
@@ -3283,6 +3291,8 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
     "en": "This model rejected the request; try another model",
     "ja": "モデルがリクエストを受け付けません。別のモデルをお試しください"
   },
+  "语音服务不接受这次请求，检查音色和语音模型": {"zh-Hans": "语音服务不接受这次请求，检查音色和语音模型", "zh-Hant": "語音服務不接受這次請求，檢查音色和語音模型", "en": "The speech service refused this request; check the voice and speech model", "ja": "音声サービスがリクエストを受け付けません。声と音声モデルを確認してください"},
+  "模型没有回复内容，再试一次或换一个模型": {"zh-Hans": "模型没有回复内容，再试一次或换一个模型", "zh-Hant": "模型沒有回覆內容，再試一次或換一個模型", "en": "The model sent back no reply. Try again or choose another model", "ja": "モデルから返答がありませんでした。もう一度試すか、別のモデルを選んでください"},
   "角色文件读取失败（": {
     "zh-Hans": "角色文件读取失败（",
     "zh-Hant": "角色檔案讀取失敗（",
@@ -3691,6 +3701,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
     "en": "Could not export video: {0}",
     "ja": "動画を書き出せませんでした：{0}"
   },
+  "录制提前停了：{0}": {"zh-Hans": "录制提前停了：{0}", "zh-Hant": "錄製提前停了：{0}", "en": "The recording stopped early: {0}", "ja": "録画が途中で止まりました：{0}"},
   "录制中的声音文件无法解码": {
     "zh-Hans": "录制中的声音文件无法解码",
     "zh-Hant": "錄製中的聲音檔案無法解碼",
@@ -3703,6 +3714,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
     "en": "This browser needs H.264 WebCodecs support to export video",
     "ja": "動画の書き出しにはH.264のWebCodecs対応が必要です"
   },
+  "这台设备做不了 MP4 视频，没法录制。更新浏览器或系统后再试": {"zh-Hans": "这台设备做不了 MP4 视频，没法录制。更新浏览器或系统后再试", "zh-Hant": "這台裝置做不了 MP4 影片，沒辦法錄製。更新瀏覽器或系統後再試", "en": "This device can't make MP4 videos, so it can't record. Update your browser or system and try again", "ja": "この端末では MP4 動画を作れないため、録画できません。ブラウザーかシステムを更新してから、もう一度お試しください"},
   "已取消": {
     "zh-Hans": "已取消",
     "zh-Hant": "已取消",
@@ -4255,6 +4267,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "项目源码": {"zh-Hans": "项目源码", "zh-Hant": "原始碼", "en": "Source code", "ja": "ソースコード"},
   "代码采用 Apache 2.0 许可，精选角色另有自己的许可。": {"zh-Hans": "代码采用 Apache 2.0 许可，精选角色另有自己的许可。", "zh-Hant": "程式碼採用 Apache 2.0 授權，精選角色另有自己的授權。", "en": "The code is under the Apache 2.0 license. The featured characters have their own license.", "ja": "コードは Apache 2.0 ライセンスです。厳選キャラクターには別のライセンスがあります。"},
   "角色许可": {"zh-Hans": "角色许可", "zh-Hant": "角色授權", "en": "Character license", "ja": "キャラクターのライセンス"},
+  "第三方许可": {"zh-Hans": "第三方许可", "zh-Hant": "第三方授權", "en": "Third-party licenses", "ja": "サードパーティーのライセンス"},
   "左右转头": {"zh-Hans": "左右转头", "zh-Hant": "左右轉頭", "en": "Head turn", "ja": "顔の左右"},
   "上下点头": {"zh-Hans": "上下点头", "zh-Hant": "上下點頭", "en": "Head pitch", "ja": "顔の上下"},
   "左右歪头": {"zh-Hans": "左右歪头", "zh-Hant": "左右歪頭", "en": "Head tilt", "ja": "首の傾き"},
@@ -4858,6 +4871,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "已导入角色卡「{0}」": {"zh-Hans": "已导入角色卡「{0}」", "zh-Hant": "已匯入角色卡「{0}」", "en": "Imported character card \"{0}\"", "ja": "キャラクターカード「{0}」を読み込みました"},
   "已打开项目「{0}」": {"zh-Hans": "已打开项目「{0}」", "zh-Hant": "已開啟專案「{0}」", "en": "Opened project \"{0}\"", "ja": "プロジェクト「{0}」を開きました"},
   "已添加角色「{0}」": {"zh-Hans": "已添加角色「{0}」", "zh-Hant": "已新增角色「{0}」", "en": "Added character \"{0}\"", "ja": "キャラクター「{0}」を追加しました"},
+  "已放到舞台上，但没能存进这台电脑（空间不够或是无痕窗口），重新加载后会不见": {"zh-Hans": "已放到舞台上，但没能存进这台电脑（空间不够或是无痕窗口），重新加载后会不见", "zh-Hant": "已放到舞台上，但沒能存進這台電腦（空間不夠或是無痕視窗），重新加載後會不見", "en": "It's on the stage now, but couldn't be saved on this computer (storage full or a private window). It will be gone after a reload", "ja": "ステージには置きましたが、このパソコンに保存できませんでした（容量不足かプライベートウィンドウ）。再読み込みすると消えます"},
   "已添加图片「{0}」": {"zh-Hans": "已添加图片「{0}」", "zh-Hant": "已新增圖片「{0}」", "en": "Added image \"{0}\"", "ja": "画像「{0}」を追加しました"},
   "不支持拖入这个文件类型": {"zh-Hans": "不支持拖入这个文件类型", "zh-Hant": "不支援拖入這個檔案類型", "en": "This file type cannot be dropped onto the stage", "ja": "このファイル形式はステージにドロップできません"},
   "也可将 .vrm、.livliv、角色卡或图片直接拖到舞台上": {"zh-Hans": "也可将 .vrm、.livliv、角色卡或图片直接拖到舞台上", "zh-Hant": "也可將 .vrm、.livliv、角色卡或圖片直接拖到舞台上", "en": "Tip: you can also drop .vrm, .livliv, character cards, or images directly onto the stage", "ja": ".vrm・.livliv・キャラクターカード・画像はステージへ直接ドロップできます"},

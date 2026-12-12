@@ -6,7 +6,7 @@ import { playDemo } from '../brain'
 import { CARD_BYTES, readCharacterCard, type CardPersona } from '../characterCard'
 import { talk } from '../conversation'
 import { tr } from '../i18n'
-import { fromFiles } from '../library'
+import { fromFiles, UNSAVED } from '../library'
 import { openProject } from '../project'
 import { cancel as pttCancel } from '../ptt'
 import { bubbleFor, newCharacter, participants, store, uid } from '../scene'
@@ -38,7 +38,7 @@ async function addModelFile(file: File): Promise<string> {
   const c = newCharacter(store.get(), pick.name, pick.model, pick.persona, undefined, pick.card)
   store.addCharacter(c, bubbleFor(c))
   store.select(c.id)
-  return tr('已添加角色「{0}」', c.name)
+  return pick.unsaved ? tr(UNSAVED) : tr('已添加角色「{0}」', c.name)
 }
 
 async function addImageFile(file: File): Promise<string> {
