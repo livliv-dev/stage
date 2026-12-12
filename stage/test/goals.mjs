@@ -51,6 +51,21 @@ try {
     await (await popup).waitForLoadState()
     counts.perform = clicks(); await context.close()
   }
+  // 我来演 over a stage that already has an AI character (和角色聊天, then the start page again from the logo): you
+  // perform that character, not a partner's checklist asking for one to perform
+  {
+    const { context, page, click, loaded } = await open()
+    await click(goal(page, '和角色聊天'))
+    await page.waitForSelector('.popover.checklist'); await loaded()
+    const before = await page.evaluate(() => window.__stage.store.get().items.filter((i) => i.kind === 'character').map((c) => c.id))
+    await page.locator('.topbar .brand-home').click()
+    await click(goal(page, '我来演').locator('.goal-main'))
+    await page.waitForSelector('.popover.checklist')
+    const cast = await page.evaluate(() => window.__stage.store.get().items.filter((i) => i.kind === 'character').map((c) => ({ id: c.id, lines: c.lines })))
+    assert.deepEqual(cast, before.map((id) => ({ id, lines: 'me' })), 'the same character, yours to perform')
+    assert.equal(await page.locator('.popover.checklist').getByText('先放一个「我来演」的角色').count(), 0)
+    await context.close()
+  }
   // AI 来开播: the goal, then 开播 (no chat connected: it waits for viewers)
   {
     const { context, page, click, clicks, loaded } = await open()

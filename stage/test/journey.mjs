@@ -109,8 +109,8 @@ try{
   assert.ok(Math.abs(value.output-value.input*.4)<1e-6);assert.equal(value.output,value.drawn);report.modes.push(value)
  }
  await page.evaluate(id=>{window.__stage.store.patch(id,{driver:'auto'})},id)
- // a model of one's own after the demo: 用你的模型重来一遍 → the checklist → 连接 (百炼) → 保存 → the checklist again
- await page.locator('.console').getByRole('button',{name:'用你的模型重来一遍',exact:true}).click();await checklist.waitFor();await modelRow.getByRole('button',{name:'去设置',exact:true}).click()
+ // a model of one's own after the demo: 用你的模型重来一遍 → 连接 (百炼) → 保存 → the checklist
+ await page.locator('.console').getByRole('button',{name:'用你的模型重来一遍',exact:true}).click()
  const settings=page.locator('.popover.settings'),model=settings.locator('[data-section="model"]');await model.getByRole('button',{name:'阿里云百炼',exact:true}).click();await model.locator('input[type=password]').fill('fixture-qwen-key');await model.getByPlaceholder('模型名', {exact:true}).fill('qwen-flash');await model.getByRole('button',{name:'保存',exact:true}).click()
  await settings.waitFor({state:'detached'});await checklist.waitFor()
  const config=await page.evaluate(async()=>{const v=await import('/src/voiceApi.ts'),b=await import('/src/brain.ts'),cast=window.__stage.store.get().items.filter(c=>c.kind==='character'),s=v.activeSpeech();return {provider:s.provider,model:s.model,voices:cast.map(c=>v.apiVoice(c,s,cast)),brain:b.loadBrainConfig().provider}})

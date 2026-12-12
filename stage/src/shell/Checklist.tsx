@@ -1,7 +1,7 @@
 // A goal's 准备清单, over the console: each item with where it stands, a test that says what went wrong in words, and a
 // way into the right setting (which comes back here).
 import { useEffect, useRef, useState } from 'react'
-import { Check as Tick, CircleAlert, ChevronRight, ExternalLink, LoaderCircle, Minus, X } from 'lucide-react'
+import { Check as Tick, ChevronDown, ChevronUp, CircleAlert, ChevronRight, ExternalLink, LoaderCircle, Minus, X } from 'lucide-react'
 import { tr } from '../i18n'
 import { actors } from '../actors'
 import { brainReady, loadBrainConfig, modelOf, testModel, useBrainConfig } from '../brain'
@@ -30,14 +30,23 @@ function focusIdFor(reason?: string): CheckId | null {
   return null
 }
 
+/** folded to its header: the list opens with each goal picked, over the side panel; folded once, it stays folded until
+ *  the page reloads (a start that can't go yet unfolds it, to say why) */
+let foldedNow = false
+
 export function Checklist({ goal, partner, blocked, onStart, onFix, onClose }: { goal: Goal; partner: boolean; blocked?: string; onStart: () => void; onFix: (fix: Fix) => void; onClose: () => void }) {
   const checks = useChecks(goal, partner), { ready, of } = readiness(checks), conv = useConversation(), startLabel = useStartLabel(goal, partner)
   // livliv.ai's text is tested by using it: a test would be a paid call
   const paidText = useBrainConfig().kind === 'livliv'
   const title = GOALS.find((g) => g.id === goal)!.label
   const focusId = focusIdFor(blocked)
-  return <div className="card popover checklist" role="dialog" aria-label={tr('准备清单')} onPointerDown={(e) => e.stopPropagation()}>
-    <header><span className="title">{tr(title)}{partner && <small>{tr('和 AI 搭档')}</small>}</span><span className="hint num">{tr('准备 {0}/{1}', ready, of)}</span><button className="icon" data-close="true" aria-label={tr('收起')} onClick={onClose}><X size={16} /></button></header>
+  const [foldedState, setFolded] = useState(foldedNow), folded = foldedState && !blocked
+  const fold = () => { foldedNow = !folded; setFolded(foldedNow) }
+  return <div className={`card popover checklist${folded ? ' folded' : ''}`} role="dialog" aria-label={tr('准备清单')} onPointerDown={(e) => e.stopPropagation()}>
+    <header><span className="title">{tr(title)}{partner && <small>{tr('和 AI 搭档')}</small>}</span><span className="hint num">{tr('准备 {0}/{1}', ready, of)}</span>
+      <button className="icon fold" aria-expanded={!folded} aria-label={tr(folded ? '展开清单' : '折叠清单')} title={tr(folded ? '展开清单' : '折叠清单')} onClick={fold}>{folded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</button>
+      <button className="icon" data-close="true" aria-label={tr('收起')} onClick={onClose}><X size={16} /></button></header>
+    {!folded && <>
     {blocked && <p className="checklist-blocked" role="alert">{tr(blocked)}</p>}
     <ol className="checks">{checks.filter((check) => check.state !== 'off').map((check) => {
       const fix = check.id === 'twitch' && goal === 'perform' && !partner ? 'live-room'
@@ -48,6 +57,7 @@ export function Checklist({ goal, partner, blocked, onStart, onFix, onClose }: {
     <footer className="row end">
       {startLabel ? <button className="primary" disabled={conv.running} onClick={onStart}>{tr(startLabel)}</button> : <span className="hint">{tr('准备好后点上方的「输出到 OBS」')}</span>}
     </footer>
+    </>}
   </div>
 }
 

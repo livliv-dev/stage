@@ -138,8 +138,8 @@ try {
   await options.locator('.option-row').nth(2).getByRole('button', { name: '不参与', exact: true }).click()
   await options.locator('button[data-close]').click(); await options.waitFor({ state: 'detached' })
 
-  // the demo's end: 用你的模型重来一遍 opens the checklist with the model of one's own; a detour into 连接 and 保存
-  // comes back to it, and the same three are ready to start
+  // the demo's end: 用你的模型重来一遍 opens 连接's model form at once; 保存 comes back to the checklist, and the same
+  // three are ready to start
   await page.locator('.topbar').getByRole('button', { name: '模板' }).click()
   await page.locator('.topbar .dropdown .item').filter({ hasText: '空白舞台' }).click()
   await page.waitForFunction(() => window.__stage.store.get().name === '未命名舞台')
@@ -154,10 +154,8 @@ try {
   await page.locator('.console').getByRole('button', { name: '再看一次', exact: true }).waitFor()
   await page.screenshot({ path: join(artifacts, 'demo-end.png') })
   await page.locator('.console').getByRole('button', { name: '用你的模型重来一遍', exact: true }).click()
-  await checklist.waitFor()
   const settings = page.locator('.popover.settings')
-  await checklist.locator('li.check').filter({ hasText: '文字模型' }).getByRole('button', { name: '去设置' }).click()
-  await settings.waitFor(); await checklist.waitFor({ state: 'detached' })
+  await settings.waitFor(); assert.equal(await checklist.count(), 0, 'the model form, not the checklist first')
   const model = settings.locator('.connections [data-section="model"]')
   assert.equal(await model.locator('.providers .demo').count(), 0, '连接 offers the models, not the demo')
   await model.locator('.providers').getByRole('button', { name: '其他', exact: true }).click()
@@ -178,7 +176,7 @@ try {
   await page.keyboard.press('Escape')
   await settings.waitFor({ state: 'detached' }); await checklist.waitFor()
   await checklist.locator('footer .primary').click(); assert.equal(await started(), 'conversation', 'the three talk among themselves'); await stop()
-  report.demoOwnModel = 'demo end → 用你的模型重来一遍 → checklist → 连接 → 保存 / Esc → the checklist again → the same three, 开始'
+  report.demoOwnModel = 'demo end → 用你的模型重来一遍 → 连接 → 保存 → the checklist; Esc from its form → the checklist again → the same three, 开始'
 
   // the start options keep what was set (the limits live there), whatever opens and closes around them
   await page.locator('.topbar').getByRole('button', { name: '模板' }).click()

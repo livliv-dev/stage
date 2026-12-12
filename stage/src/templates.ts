@@ -36,7 +36,9 @@ export async function buildTemplate(id: TemplateId): Promise<Scene> {
     const p = all.find((p) => p.id === 'd03ft') ?? all[0]
     const c = newCharacter(s, p.name, p.model, p.persona, 0.5, p.card)
     Object.assign(c, controlSettings(id === 'solo' ? 'me' : 'ai'))
-    return { ...s, name: id === 'solo' ? tr("我来演") : tr("AI 来开播"), background: 'transparent', items: [c, captionBar(s)], talk: withStart(s.talk, id) }
+    // on the stage's own background, as every template: a checkerboard reads as something missing. Transparent (or
+    // green) for OBS is one click, under 背景 and in 输出到 OBS (OutputPanel.tsx)
+    return { ...s, name: id === 'solo' ? tr("我来演") : tr("AI 来开播"), items: [c, captionBar(s)], talk: withStart(s.talk, id) }
   }
   spots.forEach((at, i) => {
     const p: Pick = list[i]

@@ -50,7 +50,7 @@ try {
   assert.match(badge, /这个角色没能下载完整，请检查网络后重新加载/)
   assert.doesNotMatch(badge, /导出/, 'a featured character is never to be exported again')
   assert.equal(await page.evaluate(() => window.__stage.conversation().running), false)
-  assert.equal(await page.locator('.console .start-button').count(), 1, 'the start comes back once the demo is not loading')
+  assert.equal((await page.locator('.console .start-button').innerText()).trim(), '重试', 'the start is the demo\'s 重试 once it failed, not 设置模型')
 
   // 3. 重试: Nana loads again and the demo starts; the card goes
   nana = 'pass'

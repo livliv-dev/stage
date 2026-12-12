@@ -121,6 +121,8 @@ try {
   await page.screenshot({ path: join(artifacts, 'ai-setup.png') })
   await page.locator('.live-settings button[aria-label="关闭"]').click()
   await page.getByRole('button', { name: '输出到 OBS', exact: true }).click()
+  // templates start on the stage's own background: transparent is one click here
+  await page.locator('.output-settings').getByRole('button', { name: '透明背景', exact: true }).click()
   const opened = app.waitForEvent('window'); await page.getByRole('button', { name: '打开输出窗口', exact: true }).click()
   const output = await opened; output.on('pageerror', (e) => errors.push('output: ' + e.message))
   await output.waitForSelector('canvas.character'); await output.waitForFunction(() => !document.querySelector('.badge,.output-wait'))

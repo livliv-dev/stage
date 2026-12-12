@@ -19,6 +19,8 @@ export function OutputPanel({ open, onClose, onDesktop }: { open: boolean; onClo
   return <div className="card popover output-settings" onPointerDown={(e) => e.stopPropagation()}>
     <header><span className="title">{tr("输出到 OBS")}</span><button className="icon" data-close="true" aria-label={tr("关闭")} onClick={onClose}><X size={16} /></button></header>
     <p className="hint">{scene.width} × {scene.height}</p>
+    {/* the stage's own background goes to OBS as it is: to keep only the characters, one of these */}
+    {scene.background !== 'transparent' && scene.background !== '#00b140' && <p className="hint output-keep">{tr(features.shell ? '想在 OBS 里只留下角色，先选「透明背景」或「绿幕」。' : '想在 OBS 里只留下角色，先选「绿幕」。')}</p>}
     <div className="row">{features.shell && <button className={scene.background === 'transparent' ? 'on' : ''} onClick={() => store.set({ background: 'transparent' })}>{tr("透明背景")}</button>}
       <button className={scene.background === '#00b140' ? 'on' : ''} onClick={() => store.set({ background: '#00b140' })}>{tr("绿幕")}</button></div>
     <ol className="output-steps">

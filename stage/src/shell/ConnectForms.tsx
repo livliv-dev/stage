@@ -24,13 +24,14 @@ const speechDrafts = new Map<string, Pick<SpeechApi, 'base' | 'key' | 'model' | 
 /** under each key field: where the key is kept, and that what is said goes to the service chosen */
 const KeyHint = () => <p className="hint key-hint">{tr(features.shell ? '密钥只存在这台电脑上，由系统加密。台词和语音会发给你选的服务，费用由这家服务按用量收取。' : '密钥存在这个浏览器里，没有加密。台词和语音会发给你选的服务，费用由这家服务按用量收取。')}</p>
 
-/** your own model for the AI characters' lines (a preset, or any OpenAI-compatible API), or the demo (one more option
- *  in the row). onPick: what is chosen now, saved or not. own: opened to leave the demo, so the demo isn't the one
- *  chosen. Saved while livliv.ai gives the text, it is kept for when that is off */
-export function ModelForm({ forStart, own, done, demoDone, onPick, onContinue, onDesktop, noDemo }: { forStart?: boolean; own?: boolean; done?: () => void; demoDone?: () => void; onPick?: (kind: 'demo' | 'openai') => void; onAccount: () => void; onContinue?: () => void; onDesktop?: () => void; noDemo?: boolean }) {
+/** your own model for the AI characters' lines (a preset, or any OpenAI-compatible API); the demo is the row above
+ *  it, where it may start. onPick: what is chosen now, saved or not. Saved while livliv.ai gives the text, it is kept
+ *  for when that is off */
+export function ModelForm({ forStart, done, demoDone, onPick, onContinue, onDesktop, noDemo }: { forStart?: boolean; own?: boolean; done?: () => void; demoDone?: () => void; onPick?: (kind: 'demo' | 'openai') => void; onAccount: () => void; onContinue?: () => void; onDesktop?: () => void; noDemo?: boolean }) {
   const cur = useBrainConfig(), { scene } = useScene()
   const demoAvailable = demoFor(participants(scene))?.script.template === 'trio'
-  const [demo, setDemo] = useState(!own && cur.kind === 'demo')
+  // the demo is its own row above the services (三人聊天演示 · 看演示): the form is always a model of one's own
+  const [demo, setDemo] = useState(false)
   useEffect(() => { onPick?.(demo ? 'demo' : 'openai') }, [demo])  // eslint-disable-line react-hooks/exhaustive-deps
   const [d, setD] = useState<ModelConfig>(() => {
     if (previousModelConfig().provider) return previousModelConfig()
@@ -112,8 +113,6 @@ export function ModelForm({ forStart, own, done, demoDone, onPick, onContinue, o
     {!noDemo && <div className="demo-launch"><div><b>{tr('三人聊天演示')}</b><span>{tr('无需密钥')}</span></div><button title={demoAvailable ? undefined : tr('打开演示舞台')} disabled={st.busy === 'demo'} onClick={() => void save(true)}>{st.busy === 'demo' ? <LoaderCircle size={14} className="spin" /> : <Play size={14} />}{tr('看演示')}</button></div>}
     <div className="providers">
       {PROVIDERS_HERE.map((q) => <button key={q.id} className={!demo && d.provider === q.id ? 'on' : ''} disabled={st.busy === 'demo'} onClick={() => choose(q.id)}>{tr(q.label ?? '')}</button>)}
-      {/* the three's prepared conversation in their recorded voices: no key, no model */}
-      {!noDemo && <button className={`demo${demo ? ' on' : ''}`} disabled={st.busy === 'demo'} onClick={() => { request.current?.abort(); setDemo(true); setSt({}) }}>{tr("演示")}</button>}
     </div>
     {!demo && features.host === 'site' && (onDesktop
       ? <button type="button" className="link desktop-hint-link" onClick={onDesktop}>{tr("Ollama 等本机服务请用桌面版")}</button>

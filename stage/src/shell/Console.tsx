@@ -56,7 +56,7 @@ export function Console({ goal, partner, optionsOpen, onOptions, onChecklist, on
         : <input className="topic" value={scene.topic} placeholder={tr('话题，比如：周末去哪儿玩')} aria-label={tr('话题')} onChange={(e) => store.set({ topic: e.target.value })} />}
       {brain.kind === 'demo' ? <>
         <button className="primary" onClick={() => talk.start()}><Play size={14} />{tr('再看一次')}</button>
-        {/* after the demo: the same characters, with a model of one's own (the checklist, then its start) */}
+        {/* after the demo: the same characters, with a model of one's own (its form, then the checklist and its start) */}
         <button className="demo-own-model" onClick={onOwnModel}><Bot size={14} /><span>{tr('用你的模型重来一遍')}</span></button>
       </> : <>
         <StartRows goal={goal} partner={partner} open={optionsOpen} onToggle={onOptions} />
