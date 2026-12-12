@@ -55,7 +55,9 @@ try {
   // 3. 重试: Nana loads again and the demo starts; the card goes
   nana = 'pass'
   await card.getByRole('button', { name: '重试' }).click()
-  await page.waitForFunction(async () => (await import('/src/brain.ts')).loadBrainConfig().kind === 'demo' && window.__stage.conversation().running, null, { timeout: testTimeout(90000) })
+  // (waitForFunction takes the predicate's value as it returns: an async one would be a Promise, done at once)
+  await page.waitForFunction(() => window.__stage.conversation().running, null, { timeout: testTimeout(90000) })
+  assert.equal(await page.evaluate(async () => (await import('/src/brain.ts')).loadBrainConfig().kind), 'demo')
   assert.equal(await state('d03ft'), 'ready')
   await card.waitFor({ state: 'detached' })
 
