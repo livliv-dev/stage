@@ -68,8 +68,8 @@ try {
     '没有好友联播', '不能用手机面捕（iFacialMocap）和 VMC/OSC', '没有全局热键，切到游戏里就控制不了角色', '接不了 Ollama、Voicebox 等本机的模型和声音，以及其他接口', 'AI 不能看窗口、玩游戏'],
   "the browser's limits, each still true of the web version (no Ollama, Kokoro, Voicebox or custom API on the site; AIRI on the web chats, without a window or a game)")
   const project = notice(page).locator('.hint.after a')
-  assert.deepEqual([await project.innerText(), await project.getAttribute('href'), await project.getAttribute('target')], ['VTuber Stage', 'https://github.com/livliv-dev/vtuber-stage', '_blank'], 'the closing line links the project on GitHub')
-  assert.match(await notice(page).locator('.hint.after').innerText(), /^欢迎使用桌面端，以及关注我们的开源项目 VTuber Stage$/)
+  assert.deepEqual([await project.innerText(), await project.getAttribute('href'), await project.getAttribute('target')], ['LivLiv Stage', 'https://github.com/livliv-dev/vtuber-stage', '_blank'], 'the closing line links the project on GitHub')
+  assert.match(await notice(page).locator('.hint.after').innerText(), /^欢迎使用桌面端，以及关注我们的开源项目 LivLiv Stage$/)
   await notice(page).getByRole('button', { name: '下载桌面版' }).click()
   assert.deepEqual(await page.evaluate(() => window.opened), [[RELEASES, '_blank']], "GitHub's latest release, in a new tab")
   await notice(page).waitFor({ state: 'detached' })
@@ -123,13 +123,16 @@ try {
   await notice(page).waitFor({ state: 'detached' })
   await c.close()
 
-  // 2. Closing the start page another way, then 继续用网页版, in English; the local model hint opens it again
+  // 2. Closing the start page another way: not by itself; the top bar's button, then 继续用网页版, in English; the local
+  // model hint opens it again
   c = await context({ locale: 'en' })
   page = await visit(c)
   await page.locator('.start-overlay .start-page .close').click()
+  await none(page, 'not by itself after the start page')
+  await entry(page).click()
   await notice(page).waitFor()
   assert.equal(await notice(page).locator('.big').innerText(), 'Limits of the web version')
-  assert.equal(await notice(page).locator('.hint.after').innerText(), 'Try the desktop app, and follow our open-source project VTuber Stage')
+  assert.equal(await notice(page).locator('.hint.after').innerText(), 'Try the desktop app, and follow our open-source project LivLiv Stage')
   await notice(page).getByRole('button', { name: 'Keep using the web version' }).click()
   await notice(page).waitFor({ state: 'detached' })
   assert.deepEqual(await page.evaluate(() => window.opened), [])
@@ -146,11 +149,12 @@ try {
   assert.equal(await page.locator('.popover.settings').count(), 0, 'settings closed under it')
   await c.close()
 
-  // 3. A guest: the sign-in prompt comes alone, and the note waits behind nothing
+  // 3. A guest: the sign-in prompt comes alone; a note opened before it waits behind it
   signedIn = false
   c = await context()
   page = await visit(c, { clock: true })
   await page.locator('.start-overlay .start-page .close').click()
+  await entry(page).click()
   await notice(page).waitFor()
   await page.clock.fastForward(181_000)
   await page.locator('.guest-gate').waitFor()
@@ -184,7 +188,6 @@ try {
   c = await context()
   page = await visit(c)
   await page.locator('.start-overlay .start-page .close').click()
-  await notice(page).getByRole('button', { name: '继续用网页版' }).click()
   await page.locator('.topbar button[title="调音台"]').click()
   await page.locator('.mixer-settings').click()
   await page.locator('.settings-tabs button', { hasText: '通用' }).click()
@@ -220,13 +223,13 @@ try {
   await none(page, 'closed once: not again when the demo ends')
   await c.close()
 
-  // 9. A first visit that picks 空白舞台: the empty stage shows the start page, and the note waits behind nothing over it
+  // 9. A first visit that picks 空白舞台: the characters to add open, and no note over them
   c = await context()
   page = await visit(c)
   await page.locator('.start-overlay .start-page .link', { hasText: '空白舞台' }).click()
   await page.waitForFunction(() => window.__stage.store.get().items.length === 0)
-  await page.locator('.stage-box .empty .start-page').waitFor()
-  await none(page, "not over an empty stage's start page")
+  await page.locator('.popover.add').waitFor()
+  await none(page, 'not over a blank stage')
   await c.close()
 
   assert.deepEqual(errors, [])
