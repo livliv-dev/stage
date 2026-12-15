@@ -20,6 +20,7 @@ import { buildTemplate, TEMPLATES, type TemplateId } from './templates'
 import { demoFor } from './demo'
 import { connectNetworkTracking } from './networkTracking'
 import { connectAudienceActions } from './audienceControl'
+import { connectThrows } from './throws'
 import { tr, useLocale } from './i18n'
 import { features } from './core/platform'
 import { linkedAs, linkedId, openLinked } from './entry'
@@ -142,6 +143,7 @@ export default function App() {
   const profilesKey = participants(scene).filter((character) => character.lines === 'ai' && !character.remote).map((character) => character.profileId ?? character.id).sort().join(',')
   useEffect(() => { const controller = new AbortController(); void talk.restore(controller.signal); return () => controller.abort() }, [profilesKey])
   useEffect(connectAudienceActions, [])
+  useEffect(connectThrows, [])
   useEffect(connectNetworkTracking, [])
   useEffect(() => holdKey(), [])  // push to talk: hold `
   useEffect(connectCharacterKeys, [])  // 1-9 0 Q W E R T B (characterKeys.ts)
@@ -307,7 +309,7 @@ export default function App() {
         {((pop === 'start' && (scene.items.length > 0 || blankScene === scene.id)) || (narrow && !scene.items.length && !pop && blankScene !== scene.id)) && <div className="start-overlay"><StartPage onGoal={(g, p) => void pickGoal(g, p)} onTemplate={template} onAdd={() => ui.setPop('add')} onClose={() => ui.setPop(null)} /></div>}
         {bare ? <PanelTab onOpen={() => setBare(false)} /> : <Panel onFold={() => setBare(true)} onAccount={ui.openAccount} onVoice={(id) => ui.openModels('speech', false, null, id)} />}
         {(!leftFolded || narrow) && <Cast onFriend={features.collab ? () => ui.toggle('collab') : undefined} friendOn={pop === 'collab'} guide={goLive ? <Suspense fallback={null}><GoLiveGuide id={goLive} onClose={() => setGoLive(null)} /></Suspense> : null} />}
-        {(goal === 'perform' && !partner) || !ai.length ? <><SoloStatus />{pop !== 'checklist' && scene.items.some((i) => i.kind === 'character') && <button className="st-tag solo-checks" onClick={() => ui.setPop('checklist')}>{tr('准备清单')}</button>}</>
+        {(goal === 'perform' && !partner) || !ai.length ? <SoloStatus>{pop !== 'checklist' && scene.items.some((i) => i.kind === 'character') && <button className="st-tag solo-checks" onClick={() => ui.setPop('checklist')}>{tr('准备清单')}</button>}</SoloStatus>
           : <Console goal={goal} partner={partner} optionsOpen={pop === 'start-options'} onOptions={() => ui.toggle('start-options')} onChecklist={() => ui.toggle('checklist')} onStart={startNow}
             onBlocked={(reason) => { setBlockedNotice(reason); ui.setPop('checklist') }} onOwnModel={ownModel}
             onModel={() => ui.openModels('chat')} onVoice={() => fix('character:voice')} onRoom={() => ui.toggle('live')} onRealtime={() => ui.toggle('realtime')}

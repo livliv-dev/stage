@@ -14,6 +14,8 @@ import type { Params, View } from '@livliv-dev/player'
 import { routeMicrophone } from './microphone'
 import { deviceError, inputs, microphoneConstraints, onInputs } from './devices'
 import { onRemoteSounds, remoteSounds } from './collab/streams'
+import { onThrown } from './throws'
+import type { Flight } from './throwPlan'
 
 /** a pose at `t` seconds into the take: the params in the track's key order, the move (x, y, s; a full-body
  *  character's crouch and dip after them: its feet stay on the ground), the expressions */
@@ -38,6 +40,8 @@ export type Take = {
   scenes: { t: number; scene: Scene }[]
   convs: Conv[]
   clips: Heard[]
+  /** audience throws (throws.ts): each flight when thrown, null when all were cleared */
+  throws: { t: number; f: Flight | null }[]
   mic: { blob: Blob; at: number } | null
   remote: { blob: Blob; at: number; gain: { at: number; value: number }[] }[]
 }
@@ -99,7 +103,7 @@ export async function record(mic: boolean, inputStatus?: (error: Error | null) =
   if (microphone) { offInput = onInputs(switchMicrophone); switchMicrophone() }
 
   const t0 = performance.now()
-  const take: Take = { t0, cuts: [], seconds: 0, tracks: new Map(), scenes: [{ t: 0, scene: store.get() }], convs: [], clips: [], mic: null, remote: [] }
+  const take: Take = { t0, cuts: [], seconds: 0, tracks: new Map(), scenes: [{ t: 0, scene: store.get() }], convs: [], clips: [], throws: [], mic: null, remote: [] }
   const sec = () => onTape(take, performance.now())
   let waiting: Cut | null = null
   const soundsNow = () => [...remoteSounds(), ...[...actors.values()].flatMap((actor) => actor.liveAudio ? [{ id: 'realtime:' + actor.item.id, stream: actor.liveAudio, volume: 1 }] : [])]
@@ -130,6 +134,7 @@ export async function record(mic: boolean, inputStatus?: (error: Error | null) =
     store.subscribe(() => { const s = store.get(); if (s !== take.scenes.at(-1)!.scene) take.scenes.push({ t: sec(), scene: s }) }),
     onConv(conv),
     onHeard((h) => take.clips.push(h)),
+    onThrown((f, ago) => take.throws.push({ t: sec() - ago / 1000, f })),
   ]
   // Keep the original source for export even when a friend leaves and releases their session assets.
   for (const actor of actors.values()) if (actor.status === 'ready') pose(actor)

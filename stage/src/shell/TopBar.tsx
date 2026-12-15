@@ -1,13 +1,13 @@
-// The top bar: the stage's name and its menu, edit / show, undo, templates, the mixer, 录制, 输出到 OBS, the project,
+// The top bar: the stage's name and its menu, edit / show, undo, templates, the mixer, 直播间, 录制, 输出到 OBS, the project,
 // settings and the keys, and on livliv.ai/stage on a computer 下载桌面版 (DesktopNotice.tsx) and the GitHub mark; on a
 // phone, one menu for what doesn't fit.
 import { PRODUCT } from '../core/product'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown, Download, Menu, CircleHelp, FolderOpen, LayoutTemplate, LoaderCircle, Volume2, MonitorPlay, Pencil, Play, Redo2, Save, Settings, Sparkles, Undo2 } from 'lucide-react'
+import { ChevronDown, Download, Menu, CircleHelp, FolderOpen, LayoutTemplate, LoaderCircle, MessagesSquare, Volume2, MonitorPlay, Pencil, Play, Redo2, Save, Settings, Sparkles, Undo2 } from 'lucide-react'
 import { playDemo } from '../brain'
-import { talk } from '../conversation'
-import { store, useScene } from '../scene'
+import { talk, useConversation } from '../conversation'
+import { participants, store, useScene } from '../scene'
 import { cancel as pttCancel } from '../ptt'
 import { OTHER_TEMPLATES, TEMPLATES, type TemplateId } from '../templates'
 import { GOALS } from './goals'
@@ -22,12 +22,17 @@ import { ui, useUi } from './ui'
 import { useNarrow } from './hooks'
 import { FriendState } from './Cast'
 import { RecordButton } from './RecordCard'
+import { throwsName } from '../throws'
 
 export function TopBar({ onTemplate, onGoal, onDesktop }: { onTemplate: (id: TemplateId) => void; onGoal: (goal: Goal) => void; onDesktop?: () => void }) {
   const { pop, castOpen } = useUi(), toggle = ui.toggle, say = ui.say
   const onStartPage = () => ui.setPop('start'), onCast = () => ui.set((now) => ({ castOpen: !now.castOpen }))
   const { scene, canUndo, canRedo } = useScene()
-  const narrow = useNarrow()
+  const narrow = useNarrow(), conv = useConversation()
+  // 直播间: the card with the viewers' chat; with an AI cast and no live session that card has nothing (its Twitch is
+  // set in the start options' 谁在看), so there, as the console's 直播间 tag does
+  const roomInOptions = !features.vision && participants(scene).some((c) => c.lines === 'ai') && !(conv.running && conv.mode === 'live')
+  const openRoom = () => toggle(roomInOptions ? 'start-options' : 'live')
   const file = useRef<HTMLInputElement>(null)
   const [io, setIO] = useState<'save' | 'open' | null>(null), [progress, setProgress] = useState(0)
   const task = useRef<AbortController | null>(null)
@@ -81,6 +86,7 @@ export function TopBar({ onTemplate, onGoal, onDesktop }: { onTemplate: (id: Tem
         {/* back to making a character on livliv.ai: in a new tab (the browser in the app), so the stage stays */}
         {features.points && <button className="create-button" title={tr("在 livliv.ai 创建新角色")} onClick={openCreate}><Sparkles size={15} /><span className="create-label">{tr("创建角色")}</span></button>}
         <button className={pop === 'mixer' ? 'icon on' : 'icon'} title={tr('调音台')} onClick={() => toggle('mixer')}><Volume2 size={16} /></button>
+        <button className={`live-room-button${pop === (roomInOptions ? 'start-options' : 'live') ? ' on' : ''}`} title={`${tr('弹幕')} · ${throwsName()}`} onClick={openRoom}><MessagesSquare size={15} />{tr('直播间')}</button>
         <RecordButton on={pop === 'record'} toggle={() => toggle('record')} />
         <button className="primary output-button" title={tr("输出到 OBS")} onClick={() => toggle('output')}><MonitorPlay size={15} />{narrow ? 'OBS' : tr("输出到 OBS")}</button>
         <span className="sep" />
@@ -95,6 +101,7 @@ export function TopBar({ onTemplate, onGoal, onDesktop }: { onTemplate: (id: Tem
             {features.collab && <button className="item" onClick={() => toggle('collab')}><b>{tr('请朋友上台')}<FriendState /></b></button>}
             <button className="item" disabled={!canUndo} onClick={store.undo}><b>{tr('撤销')}</b></button>
             <button className="item" disabled={!canRedo} onClick={store.redo}><b>{tr('重做')}</b></button>
+            <button className="item" onClick={openRoom}><b>{tr('直播间')}</b></button>
             <button className="item" onClick={() => toggle('mixer')}><b>{tr('调音台')}</b></button>
             <button className="item" disabled={!!io} onClick={() => { toggle(null); file.current?.click() }}><b>{tr('打开项目')}</b></button>
             <button className="item" disabled={!!io} onClick={() => { toggle(null); void save() }}><b>{tr('保存项目')}</b></button>

@@ -20,6 +20,8 @@ import { imageGeometry } from './attachments'
 import type { AnchorName } from '@livliv-dev/player'
 import { GREEN, paintAiLabel, paintBackground, paintCharacter, paintImage, paintMark, paintSubtitle, paintText, pictures, showsAI, spans, subtitleAt } from './paint'
 import { onTape, type Take, type Track } from './tape'
+import { flightsAt, paintFlights } from './throwPlan'
+import { propImagesReady } from './throwProps'
 
 export const FPS = 30
 const RATE = 48000
@@ -158,6 +160,7 @@ export async function renderTake(take: Take, name: string, onProgress: (share: n
   if (!codecs) throw new Error(tr("这个浏览器做不了视频（要能用 WebCodecs 编 H.264）"))
   await document.fonts.ready
   const { images: pics, missing: pictureMissing } = await pictures(take.scenes.map((s) => s.scene))
+  const thrown = take.throws ?? [], props = thrown.length ? await propImagesReady() : new Map()
   // a player for each character on the tape that shows at some point (each takes one of the browser's few WebGL
   // contexts), loaded as the scene had it when it first appeared
   const cast: { id: string; track: Track; it: CharacterItem }[] = []
@@ -218,6 +221,7 @@ export async function renderTake(take: Take, name: string, onProgress: (share: n
           else if (it.kind === 'image') paintImage(g, it, pics, imageGeometry(it, scene, (id) => drawn.has(id) ? doubles.get(id) : undefined))
           else { const s = subtitleAt(it, scene, conv, sp, t); if (s) paintSubtitle(g, it, s, t) }
         }
+        if (thrown.length) paintFlights(g, flightsAt(thrown, t), props)
         g.restore()
         if (showsAI(scene)) paintAiLabel(g, W, H)
         if (opts.mark) paintMark(g, W, H)

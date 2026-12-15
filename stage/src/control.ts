@@ -7,6 +7,7 @@ import { conversation, talk } from './conversation'
 import { getLocale } from './i18n'
 import { cancel as cancelPtt, canHear, pttState, togglePtt } from './ptt'
 import { store, type CharacterItem, type ExprMode } from './scene'
+import { stopThrows, tryThrow } from './throws'
 
 export function stageState() {
   const scene = store.get(), conv = conversation()
@@ -86,6 +87,13 @@ export function performStageCommand(cmd: StageCommand | KeyCommand): StageResult
   }
   const scene = store.get(), cast = scene.items.filter((i): i is CharacterItem => i.kind === 'character')
   if (cmd.do === 'ai-stop') { cancelPtt(); talk.stop(); return { ok: true } }
+  if (cmd.do === 'throw-stop') { stopThrows(); return { ok: true } }
+  if (cmd.do === 'throw') {
+    if (cmd.character && !cast.some((c) => c.id === cmd.character)) return { ok: false, status: 404, error: 'Avatar not found' }
+    const r = tryThrow({ kind: 'manual' }, cmd.character)
+    if (r.ok) return { ok: true, ...(cmd.character ? { character: cmd.character } : {}) }
+    return { ok: false, status: 409, error: { off: 'Audience throws are off', paused: 'Audience throws are paused', 'no-character': 'No avatar to throw at', none: 'Nothing to throw', busy: 'Too many props in the air', limit: 'Too many props in the air' }[r.why] }
+  }
   if (cmd.do === 'ai-pause') {
     const c = conversation()
     if (!c.running) return { ok: false, status: 409, error: 'No AI session is running' }

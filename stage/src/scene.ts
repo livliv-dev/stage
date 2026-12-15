@@ -6,6 +6,7 @@ import { arrange, crowded } from './arrange'
 // with undo / redo; saved in localStorage; imported model files are kept in IndexedDB.
 import { readAttachment, type PropAttachment } from './attachmentData'
 import { readAudienceRules, type AudienceRule } from './triggers'
+import { readThrows, type ThrowSettings } from './throwPlan'
 import { readReactionSettings, type ReactionSettings } from './reactions'
 import { useSyncExternalStore } from 'react'
 import { defaultTuning, readTuning, type CharacterTuning } from './tuning'
@@ -159,6 +160,8 @@ export type Talk = {
   danmaku: 0 | 1 | 2
   triggersOn: boolean
   triggers: AudienceRule[]
+  /** audience throws (throws.ts); unset until first changed. A field of its own: 1.0.0 opens a stage with it */
+  throws?: ThrowSettings
   /** what the console's main button starts: set by the template the stage came from (templates.ts); unset, 持续聊天 */
   start?: StartKind
   /** what the stage is for (the start page's goals, shell/goals.ts), and how its start was last set: who watches,
@@ -255,6 +258,7 @@ export function loadable(s: Partial<Scene> | null, keepRemote = true): Scene | n
   const value: Scene = { ...emptyScene(), ...s, id: typeof s.id === 'string' && s.id ? s.id : uid(), talk: { ...TALK, ...s.talk, depth: s.talk?.depth === 'discussion' ? 'discussion' : 'casual', proactiveSeconds: [30, 60, 120].includes(s.talk?.proactiveSeconds ?? 0) ? s.talk!.proactiveSeconds : 0, chatMinutes: [15, 30, 60, 120].includes(s.talk?.chatMinutes ?? 0) ? s.talk!.chatMinutes : 60, chatGenerations: Number.isInteger(s.talk?.chatGenerations) && s.talk!.chatGenerations! >= 1 && s.talk!.chatGenerations! <= 500 ? s.talk!.chatGenerations : 100, triggersOn: s.talk?.triggersOn === true, triggers: readAudienceRules(s.talk?.triggers ?? []) ?? [],
     goal: GOAL_IDS.includes(s.talk?.goal as Goal) ? s.talk!.goal : undefined, audience: AUDIENCE_IDS.includes(s.talk?.audience as Audience) ? s.talk!.audience : undefined, you: YOU_IDS.includes(s.talk?.you as You) ? s.talk!.you : undefined }, items: s.items.map(normalize) }
   if (value.talk.start !== undefined && !START_KINDS.includes(value.talk.start)) delete value.talk.start
+  if (value.talk.throws !== undefined) value.talk.throws = readThrows(value.talk.throws)
   return keepRemote ? value : persistentScene(value)
 }
 

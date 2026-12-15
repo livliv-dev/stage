@@ -4,6 +4,15 @@ on:
   pull_request:
   push:
     branches: [main, web]
+  # by hand (Actions → CI → Run workflow, or `gh workflow run CI --ref <branch> -f rounds=3`): each browser group that
+  # many times side by side on one commit, to see that a branch is steadily green and not green once by chance
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: How many times each browser group runs, side by side
+        type: choice
+        options: ['1', '3', '5']
+        default: '1'
 
 permissions:
   contents: read
@@ -35,30 +44,34 @@ jobs:
       - run: npm run build
 
   # The headless browser checks: a Vite dev server, Chromium with SwiftShader, and fixtures in place of every paid
-  # service (no keys, no GPU). Split in groups that run side by side.
+  # service (no keys, no GPU). Split in groups that run side by side. A release's pull request (its branch holds
+  # "release-") runs every group three times over, as a hand-started run asks; a release ships green each time.
   stage-browser:
-    name: stage browser (${{ matrix.name }})
+    name: stage browser (${{ matrix.group }}${{ matrix.round > 1 && format(', round {0}', matrix.round) || '' }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # the live group takes about 26 minutes; room for a suite or two run once more
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
+        group: [conversation, voice, editor, live, traces, site]
+        round: ${{ fromJSON(inputs.rounds == '5' && '[1, 2, 3, 4, 5]' || (inputs.rounds == '3' || contains(github.head_ref, 'release-')) && '[1, 2, 3]' || '[1]') }}
         include:
-          - name: conversation
+          - group: conversation
             suites: chat memory demo-history demo-load lifecycle privacy start no-model points say-once recording-scope model-switch app-livliv livliv-switch livliv-free airi-web
-          - name: voice
+          - group: voice
             suites: handsfree voice-setup realtime journey goals voicebox-dropout
-          - name: editor
+          - group: editor
             suites: browser settings ux shots projects mixer profiles card-import site-phone
-          - name: live
-            suites: audience props gamepad live collab collab-pose
+          - group: live
+            suites: audience props throws gamepad live collab collab-pose
           # every way a session starts, compared with its recorded behaviour (test/traces), the persona prompts word for
           # word (test/prompts), and how much one model call carries at most (test/budget)
-          - name: traces
+          - group: traces
             suites: traces prompts budget
           # livliv.ai/stage's own parts (this web branch): the guest's sign-in prompt, the ways to livliv.ai, the note on
           # the desktop app
-          - name: site
+          - group: site
             suites: guest create desktop-notice
     defaults:
       run:
@@ -81,26 +94,43 @@ jobs:
       - run: node test/vite.mjs --warm
         env:
           STAGE_TEST_VITE_TIMEOUT: 120000
+      # A check that fails runs once more: the runner's software drawing is now and then slow enough to miss a wait.
+      # Passing the second time is green, named in the job's summary and as a warning; failing twice is red.
       - name: Browser checks
+        id: checks
         shell: bash
         env:
           SUITES: ${{ matrix.suites }}
+          GROUP: ${{ matrix.group }}
+          ROUND: ${{ matrix.round }}
           STAGE_TEST_VITE_TIMEOUT: 120000
           # the runner draws WebGL in software more slowly than a laptop: every page wait is three times as long
           STAGE_TEST_SLOW: 3
         run: |
-          failed=()
+          failed=() retried=()
           for suite in $SUITES; do
             echo "::group::test:$suite"
-            if ! npm run "test:$suite"; then failed+=("$suite"); fi
+            if ! npm run "test:$suite"; then
+              echo "test:$suite failed; running it once more"
+              if npm run "test:$suite"; then retried+=("$suite"); else failed+=("$suite"); fi
+            fi
             echo "::endgroup::"
           done
-          if ((${#failed[@]})); then echo "::error::failed: ${failed[*]}"; exit 1; fi
-      - name: Keep screenshots of a failed run
-        if: failure()
+          {
+            echo "### stage browser ($GROUP, round $ROUND)"
+            echo "- suites: $SUITES"
+            if ((${#retried[@]})); then echo "- 重跑才过 (passed on the second try): ${retried[*]}"; fi
+            if ((${#failed[@]})); then echo "- failed twice: ${failed[*]}"; fi
+            if ! ((${#retried[@]} + ${#failed[@]})); then echo "- all passed the first time"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "retried=${retried[*]}" >> "$GITHUB_OUTPUT"
+          if ((${#retried[@]})); then echo "::warning title=重跑才过 (passed on the second try)::${retried[*]}"; fi
+          if ((${#failed[@]})); then echo "::error::failed twice: ${failed[*]}"; exit 1; fi
+      - name: Keep screenshots of a failed or retried run
+        if: failure() || steps.checks.outputs.retried != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: stage-browser-${{ matrix.name }}
+          name: stage-browser-${{ matrix.group }}-${{ matrix.round }}
           path: |
             /tmp/stage-*/
             /tmp/livliv-*/

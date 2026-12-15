@@ -55,7 +55,7 @@ export function checklist(goal: Goal, c: CheckContext): Check[] {
   const microphone: Check = { id: 'microphone', label: '麦克风', state: c.microphone ? 'ok' : 'optional', detail: c.microphone ? '已打开' : '可选：口型跟着你的声音' }
   const phone: Check = { id: 'phone', label: '手机或 VMC 面捕', state: c.phone.here ? c.phone.on ? 'ok' : 'optional' : 'off', detail: c.phone.here ? c.phone.on ? '已连接' : '可选' : '', desktop: true }
   // 我来演 alone: viewers' messages can still move your character (弹幕动作), from the 直播间 card
-  const chat: Check = { id: 'twitch', label: '直播间弹幕', state: c.twitch.status === 'on' ? 'ok' : c.twitch.status === 'error' ? 'todo' : 'optional', detail: c.twitch.status === 'on' ? `Twitch：${c.twitch.channel}` : c.twitch.status === 'error' ? '连接失败' : '可选：弹幕触发表情和动作' }
+  const chat: Check = { id: 'twitch', label: '直播间弹幕', state: c.twitch.status === 'on' ? 'ok' : c.twitch.status === 'error' ? 'todo' : 'optional', detail: c.twitch.status === 'on' ? `Twitch：${c.twitch.channel}` : c.twitch.status === 'error' ? '连接失败' : '可选：Twitch 聊天、Cheer、订阅触发动作和投喂' }
   if (goal === 'perform') return c.partner ? [camera, microphone, phone, { ...modelCheck(c), label: 'AI 搭档的文字模型' }, { ...voiceCheck(c), label: 'AI 搭档的声音' }] : [camera, microphone, phone, chat]
   if (goal === 'live') {
     const game: Check = !c.game.here ? { id: 'game', label: '游戏', state: 'off', detail: 'Minecraft 或 Factorio', desktop: true }

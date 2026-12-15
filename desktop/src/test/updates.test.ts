@@ -3,6 +3,8 @@ import { test } from 'node:test'
 import { defaultUpdates, LATEST_RELEASE, readRelease, readUpdates, updateCheck, type UpdateSettings } from '../updates'
 
 const PAGE = 'https://github.com/livliv-dev/vtuber-stage/releases/tag/v1.0.1'
+/** the same release page once the repository is renamed to livliv-dev/stage (GitHub's answer names the new one) */
+const RENAMED = 'https://github.com/livliv-dev/stage/releases/tag/v1.0.2'
 const release = (tag: string, extra: Record<string, unknown> = {}) => ({ tag_name: tag, html_url: `https://github.com/livliv-dev/vtuber-stage/releases/tag/${tag}`, draft: false, prerelease: false, ...extra })
 
 /** the checker with GitHub answering `answer` (a body, an HTTP status, or no answer at all) on a clock set to `day` */
@@ -47,6 +49,14 @@ test('the same release or an older one: no note', async () => {
     assert.deepEqual(await checker({ answer: () => release(tag) }).check.get(), { check: true, newer: null }, tag)
 })
 
+test('after the repository is renamed: the same address is asked, and the note links to the page under the new name', async () => {
+  const c = checker({ version: '1.0.1', answer: () => release('v1.0.2', { html_url: RENAMED }) })
+  assert.deepEqual(await c.check.get(), { check: true, newer: { version: '1.0.2', url: RENAMED } })
+  assert.deepEqual(c.asked, [LATEST_RELEASE])
+  const restarted = checker({ version: '1.0.1', answer: () => assert.fail('asked twice in a day'), saved: c.saved() })
+  assert.deepEqual((await restarted.check.get()).newer, { version: '1.0.2', url: RENAMED }, 'kept in settings.json and read back')
+})
+
 test('two asks at once make one request', async () => {
   const c = checker({ answer: () => release('v1.0.1') })
   const [a, b] = await Promise.all([c.check.get(), c.check.get()])
@@ -88,8 +98,10 @@ test('GitHub without a release, refusing, or out of reach: no note; only no answ
 
 test('a release is read only from what GitHub gives for this repository', () => {
   assert.deepEqual(readRelease(release('v1.0.1')), { version: '1.0.1', url: PAGE })
+  assert.deepEqual(readRelease(release('v1.0.2', { html_url: RENAMED })), { version: '1.0.2', url: RENAMED }, 'its page after the rename')
   for (const bad of [null, 'v1.0.1', {}, release('latest'), release('v1.0.1', { draft: true }), release('v1.0.1', { prerelease: true }),
     release('v1.0.1', { html_url: 'https://evil.example/releases/tag/v1.0.1' }), release('v1.0.1', { html_url: 'https://github.com/someone/else/releases/tag/v1.0.1' }),
+    release('v1.0.1', { html_url: 'https://github.com/livliv-dev/stage-x/releases/tag/v1.0.1' }), release('v1.0.1', { html_url: 'https://github.com/livliv-dev/stage' }),
     release('v1.0.1', { html_url: 'javascript:alert(1)' }), release('v1.0.1', { html_url: 42 })])
     assert.equal(readRelease(bad), null, JSON.stringify(bad))
 })

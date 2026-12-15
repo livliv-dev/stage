@@ -13,7 +13,7 @@ class Socket {
   message(text: string) { this.onmessage?.({ data: text }) }
 }
 Object.defineProperty(globalThis, 'WebSocket', { configurable: true, value: Socket })
-const { clean, connectTwitch, disconnect, chatState, blockUser, simulate, onAudienceMessage, onChat } = await import('../src/danmaku')
+const { clean, connectTwitch, disconnect, chatState, blockUser, simulate, simulateEvent, onAudienceMessage, onAudienceEvent, onChat } = await import('../src/danmaku')
 const { tr } = await import('../src/i18n')
 test('links, bot commands and empty text are ignored; text truncates by Unicode characters', () => {
   for (const text of ['', ' !command', ' ！ＣＯＭＭＡＮＤ', 'https://example.org', 'www.example.org', 'example.com']) assert.equal(clean(text), null)
@@ -83,4 +83,55 @@ test('a network drop of 15–20 s: Twitch keeps trying until the network is back
     assert.equal(chatState().status, 'on', `back on after a ${seconds} s drop`)
     disconnect()
   }
+})
+
+// the lines as Twitch sends them (dev.twitch.tv/docs/chat/irc tags): a cheer, a renewal with Prime, a bundle of three
+const ROOM = 'room-id=12345678'
+const cheer = (id: string, bits: number, text = 'Cheer' + bits, extra = '') => `@badge-info=;bits=${bits};display-name=Ronni;id=${id};${ROOM};user-id=1${extra} :ronni!ronni@ronni.tmi.twitch.tv PRIVMSG #ronni :${text}`
+const notice = (id: string, tags: string, text = '') => `@display-name=Gifter;id=${id};login=gifter;${ROOM};${tags} :tmi.twitch.tv USERNOTICE #ronni${text ? ' :' + text : ''}`
+
+test('cheers, subscriptions and gifts arrive as events, apart from chat: no text filter drops one, a bundle counts once', () => {
+  disconnect()
+  const events: string[] = []
+  const off = onAudienceEvent((e) => events.push(e.kind === 'cheer' ? `cheer ${e.bits} ${e.user}` : e.kind === 'gift' ? `gift ${e.count} ${e.user}` : `sub ${e.user}`))
+  connectTwitch('ronni')
+  const socket = Socket.all.at(-1)!
+  socket.onopen?.()
+  assert.ok(socket.sent.includes('CAP REQ :twitch.tv/tags twitch.tv/commands'), 'subscriptions need twitch.tv/commands')
+  socket.message(cheer('c-1', 100)); socket.message(cheer('c-1', 100))
+  socket.message(cheer('c-2', 50, 'Cheer50 see https://example.org'))
+  socket.message(cheer('c-3', 0, 'just chat'))
+  socket.message(notice('s-1', 'msg-id=resub;msg-param-cumulative-months=6;msg-param-sub-plan=Prime;system-msg=ronni\\shas\\ssubscribed'))
+  socket.message(notice('s-2', 'msg-id=sub;msg-param-sub-plan=1000', 'hi'))
+  socket.message(notice('g-1', 'msg-id=submysterygift;msg-param-mass-gift-count=3;msg-param-community-gift-id=777'))
+  for (const n of [1, 2, 3]) socket.message(notice('g-1-' + n, 'msg-id=subgift;msg-param-community-gift-id=777;msg-param-recipient-display-name=R' + n))
+  socket.message(notice('g-2', 'msg-id=subgift;msg-param-recipient-display-name=Solo'))
+  socket.message(notice('r-1', 'msg-id=raid;msg-param-viewerCount=20'))
+  assert.deepEqual(events, ['cheer 100 Ronni', 'cheer 50 Ronni', 'sub Gifter', 'sub Gifter', 'gift 3 Gifter', 'gift 1 Gifter'])
+  off(); disconnect()
+})
+
+test('Shared Chat: a cheer or gift given in another channel is not counted here, nor one from a blocked viewer; a pretend one is', () => {
+  disconnect()
+  const events: string[] = []
+  const off = onAudienceEvent((e) => events.push(e.kind + ' ' + e.from))
+  connectTwitch('ronni')
+  const socket = Socket.all.at(-1)!
+  socket.message(cheer('x-1', 100, 'Cheer100', ';source-room-id=999'))
+  socket.message(notice('x-2', 'msg-id=sub;source-room-id=999'))
+  socket.message(cheer('x-3', 100, 'Cheer100', ';source-room-id=12345678'))
+  blockUser('Ronni'); socket.message(cheer('x-4', 100)); blockUser('Ronni')
+  simulateEvent({ kind: 'gift', count: 5 })
+  assert.deepEqual(events, ['cheer twitch', 'gift test'])
+  off(); disconnect()
+})
+
+test('Twitch asking to reconnect (with twitch.tv/commands its line has a prefix) reconnects', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  disconnect(); connectTwitch('ronni')
+  const count = Socket.all.length
+  Socket.all.at(-1)!.message(':tmi.twitch.tv RECONNECT')
+  t.mock.timers.tick(2000)
+  assert.equal(Socket.all.length, count + 1)
+  disconnect()
 })

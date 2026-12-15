@@ -16,6 +16,13 @@ export const chatState = () => state
 export const onChatState = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
 const audienceListeners = new Set<(c: Chat) => void>()
 export const onAudienceMessage = (f: (c: Chat) => void) => { audienceListeners.add(f); return () => { audienceListeners.delete(f) } }
+/** what a viewer gave rather than said (throws.ts counts them): Bits cheered in chat, a subscription (new, renewed or
+ *  with Prime), or subscriptions given to others, a bundle counted once. They come apart from the chat lines: no text
+ *  filter drops one (a renewal without a message, a cheer with a link), and the blocked viewers' still don't count */
+export type AudienceEvent = { id: string; user: string; from: Chat['from'] } & ({ kind: 'cheer'; bits: number } | { kind: 'sub' } | { kind: 'gift'; count: number })
+type EventBody = { kind: 'cheer'; bits: number } | { kind: 'sub' } | { kind: 'gift'; count: number }
+const eventListeners = new Set<(e: AudienceEvent) => void>()
+export const onAudienceEvent = (f: (e: AudienceEvent) => void) => { eventListeners.add(f); return () => { eventListeners.delete(f) } }
 const seenMessages = new Map<string, number>()
 const listeners = new Set<(c: Chat) => void>()
 export const onChat = (f: (c: Chat) => void) => { listeners.add(f); return () => { listeners.delete(f) } }
@@ -48,6 +55,47 @@ function arrive(user: string, text: string, from: Chat['from'], id = Math.random
   if (incoming.push(aiMessage)) listeners.forEach((f) => f(aiMessage))
 }
 export const simulate = (user: string, text: string) => arrive(user || tr("测试观众"), text, 'test')
+function given(user: string, body: EventBody, from: Chat['from'], id = Math.random().toString(36).slice(2, 10)) {
+  const name = user.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 24) || tr("观众"), now = Date.now(), key = 'event:' + id
+  if (isBlocked(name) || seenMessages.has(key)) return
+  for (const [k, at] of seenMessages) if (now - at >= 60_000) seenMessages.delete(k)
+  seenMessages.set(key, now)
+  const event = { id, user: name, from, ...body } as AudienceEvent
+  eventListeners.forEach((f) => f(event))
+}
+/** a pretend cheer, subscription or gift (the settings' 试一下), counted as a real one */
+export const simulateEvent = (body: EventBody) => given(tr("测试观众"), body, 'test')
+
+// IRC tags (twitch.tv/tags): key=value;…, with \s \: \\ \r \n standing for what they replace
+const tagsOf = (raw: string | undefined) => new Map((raw ?? '').split(';').filter(Boolean).map((kv) => {
+  const at = kv.indexOf('='), key = at < 0 ? kv : kv.slice(0, at), value = at < 0 ? '' : kv.slice(at + 1)
+  return [key, value.replace(/\\(.)/g, (_, c: string) => ({ s: ' ', ':': ';', '\\': '\\', r: '\r', n: '\n' } as Record<string, string>)[c] ?? c)]
+}))
+/** a cheer or subscription from another channel of a Shared Chat session: seen here, given there */
+const elsewhere = (tags: Map<string, string>) => !!tags.get('source-room-id') && !!tags.get('room-id') && tags.get('source-room-id') !== tags.get('room-id')
+// a bundle of gifts (submysterygift, N) is followed by N notices of one gift each (subgift): counted once, as the bundle.
+// Known by the bundle's id when they carry it, else by the giver, for two minutes
+const bundles = new Map<string, { left: number; at: number }>()
+function partOfBundle(tags: Map<string, string>, now: number) {
+  for (const [key, b] of bundles) if (now - b.at > 120_000 || b.left <= 0) bundles.delete(key)
+  const bundle = tags.get('msg-param-community-gift-id'), giver = tags.get('login')
+  const b = (bundle && bundles.get('id:' + bundle)) || (giver && bundles.get('by:' + giver))
+  if (!b) return false
+  b.left--
+  return true
+}
+function notice(tags: Map<string, string>) {
+  if (elsewhere(tags)) return
+  const kind = tags.get('msg-id'), user = tags.get('display-name') || tags.get('login') || '', id = tags.get('id'), now = Date.now()
+  if (kind === 'sub' || kind === 'resub') given(user, { kind: 'sub' }, 'twitch', id)
+  else if (kind === 'submysterygift') {
+    const count = Math.max(1, Math.min(100, Number(tags.get('msg-param-mass-gift-count')) || 1)), entry = { left: count, at: now }
+    const bundle = tags.get('msg-param-community-gift-id'), giver = tags.get('login')
+    if (bundle) bundles.set('id:' + bundle, entry)
+    if (giver) bundles.set('by:' + giver, entry)
+    given(user, { kind: 'gift', count }, 'twitch', id)
+  } else if (kind === 'subgift' && !partOfBundle(tags, now)) given(user, { kind: 'gift', count: 1 }, 'twitch', id)
+}
 let ws: WebSocket | null = null, epoch = 0
 let retryTimer: ReturnType<typeof setTimeout> | undefined
 function openTwitch(channel: string, generation: number, attempt: number) {
@@ -56,7 +104,8 @@ function openTwitch(channel: string, generation: number, attempt: number) {
   ws = socket
   socket.onopen = () => {
     if (ws !== socket) return
-    socket.send('CAP REQ :twitch.tv/tags'); socket.send('PASS SCHMOOPIIE')
+    // commands: subscriptions and gifts (USERNOTICE); tags: who, the message's id, the Bits of a cheer
+    socket.send('CAP REQ :twitch.tv/tags twitch.tv/commands'); socket.send('PASS SCHMOOPIIE')
     socket.send('NICK justinfan' + (10000 + Math.floor(Math.random() * 80000)))
     socket.send('JOIN #' + channel)
   }
@@ -64,14 +113,19 @@ function openTwitch(channel: string, generation: number, attempt: number) {
     if (ws !== socket || generation !== epoch) return
     for (const line of String(event.data).split('\r\n')) {
       if (line.startsWith('PING')) { socket.send(line.replace('PING', 'PONG')); continue }
-      if (line.startsWith('RECONNECT')) { socket.close(); continue }
+      if (/^(?:@\S+ )?(?::\S+ )?RECONNECT\b/.test(line)) { socket.close(); continue }
       if (/ 366 /.test(line) || / JOIN #/.test(line)) { attempt = 0; set({ status: 'on', error: '' }) }
       const match = line.match(/^(?:@(\S+) )?:([^!\s]+)!\S+ PRIVMSG #\S+ :(.*)$/)
       if (match) {
         const name = match[1]?.match(/(?:^|;)display-name=([^;]*)/)?.[1] || match[2]
         const id = match[1]?.match(/(?:^|;)id=([^;]*)/)?.[1]
+        const tags = tagsOf(match[1]), bits = Number(tags.get('bits'))
+        if (bits > 0 && !elsewhere(tags)) given(name, { kind: 'cheer', bits: Math.min(bits, 1_000_000) }, 'twitch', id)
         arrive(name, match[3], 'twitch', id)
+        continue
       }
+      const user = line.match(/^(?:@(\S+) )?:\S+ USERNOTICE #\S+/)
+      if (user) notice(tagsOf(user[1]))
     }
   }
   socket.onerror = () => { if (ws === socket) set({ error: tr("连接中断，正在重试") }) }
@@ -95,6 +149,6 @@ export function connectTwitch(channel: string) {
 export function disconnect() {
   epoch++; clearTimeout(retryTimer)
   const socket = ws; ws = null; socket?.close()
-  incoming.clear(); seenMessages.clear()
+  incoming.clear(); seenMessages.clear(); bundles.clear()
   set({ status: 'off', error: '' })
 }

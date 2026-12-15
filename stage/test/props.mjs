@@ -13,7 +13,7 @@ const near = (a, b, epsilon = .01) => assert.ok(Math.abs(a - b) < epsilon, `${a}
 try {
   const port = await freePort(); server = await startVite({ port })
   browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] })
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } }); context.setDefaultTimeout(testTimeout(30000))
   await context.addInitScript(() => { localStorage.setItem('livliv-stage:coached', '1'); if (!localStorage.getItem('livliv-stage:locale')) localStorage.setItem('livliv-stage:locale', 'zh-Hans') })
   await context.route('**/*', (route) => ['127.0.0.1', 'localhost'].includes(new URL(route.request().url()).hostname) || /^(blob|data):/.test(route.request().url()) ? route.continue() : route.abort())
   page = await context.newPage(); page.setDefaultTimeout(testTimeout(20000)); page.on('pageerror', (e) => errors.push(e.message)); const origin = 'http://127.0.0.1:' + port
@@ -99,9 +99,15 @@ try {
     return result
   })
   assert.deepEqual(roundtrip.actual, roundtrip.expected); assert.equal(roundtrip.scenes, 2); assert.equal(roundtrip.badPacked, true); assert.equal(roundtrip.badLegacy, true); assert.equal(roundtrip.removed, true); assert.equal(roundtrip.undo, true); report.roundtrip = roundtrip
-  await output.close(); output = null
+  // the resize above made the editor reopen its output window (OutputPanel.tsx reopenOutput) as a page of its own; the
+  // app's close (link.ts) can't close this test's page, so both stay open: both go here, or they draw on through the rest
+  for (const p of output.context().pages()) if (p !== page) await p.close()
+  output = null
   await page.evaluate(() => window.__stage.store.switchScene(window.__stage.store.project().scenes[0].id))
   await page.reload(); await page.waitForFunction(() => window.__stage.actors.size === 3 && [...window.__stage.actors.values()].every((a) => a.status === 'ready'))
+  // the reload starts the characters again: paused as at the start, or on CI's software WebGL they take the GPU from
+  // the output window opened below (its first frames then took over 90 s)
+  await page.evaluate(() => { for (const a of window.__stage.actors.values()) a.player.pause() })
   await page.evaluate(() => window.__stage.store.select('hat'))
   assert.equal(await page.getByLabel('跟随角色', { exact: true }).inputValue(), 'c2')
   await page.evaluate(() => window.__stage.store.select('c0'))

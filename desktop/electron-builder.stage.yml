@@ -10,7 +10,7 @@ productName: LivLiv Stage
 copyright: Copyright © 2026 LivLiv
 extraMetadata:
   name: livliv-stage-app
-  version: 1.0.0  # the same as stage/package.json, which the About section shows (src/test/version.test.ts checks)
+  version: 1.0.1  # the same as stage/package.json, which the About section shows (src/test/version.test.ts checks)
   # Electron's app name: the Keychain item (macOS) and keyring entry (Linux) that encrypt saved keys are named after
   # it, so it stays LivLiv Stage whatever productName above says (scripts/check-stage-pack.cjs checks it)
   productName: LivLiv Stage

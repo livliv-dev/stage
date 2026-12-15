@@ -88,6 +88,8 @@ export class Actor {
   private expressionId: string | null = null
   private expressionRevision = 0
   private expressionExpiry = 0
+  /** an expression shown for a moment (flashExpression), and the one to go back to */
+  private flash: { id: string; back: string | null } | null = null
   /** dozing (setAway): by your hand (manual), or because the camera saw no face for a while (auto, ends when one is back) */
   private awayBy: 'manual' | 'auto' | null = null
   /** the face driver: when it last saw a face, and since when it sees one again (0: none now) */
@@ -189,11 +191,25 @@ export class Actor {
     }, seconds * 1000)
     return true
   }
+  /** an expression for a moment (a prop hit, throws.ts), then the one shown before, whoever set it; one set meanwhile
+   *  stays. Hits in a row keep the first one's way back */
+  flashExpression(id: string, seconds: number) {
+    const back = this.flash && this.expressionId === this.flash.id ? this.flash.back : this.expressionId
+    if (!this.applyExpression(id)) return false
+    const revision = this.expressionRevision
+    this.flash = { id, back }
+    this.expressionExpiry = window.setTimeout(() => {
+      if (this.disposed || this.expressionRevision !== revision) return
+      this.flash = null
+      this.applyExpression(back)
+    }, seconds * 1000)
+    return true
+  }
   /** Manual actions briefly take priority over automatic movement. */
-  act(move: ReactionMove | 'away') {
+  act(move: ReactionMove | 'away', strength = this.item.reactions?.motion ?? 0.85) {
     this.reactions.manualAction()
     if (move === 'away') this.player.setAway(true)
-    else if (move !== 'none') this.player.act(move, this.item.reactions?.motion ?? 0.85)
+    else if (move !== 'none') this.player.act(move, strength)
   }
   setPhase(phase: ReactionPhase) {
     this.listening = phase === 'listening'

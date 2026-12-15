@@ -19,6 +19,7 @@ import { geometryBounds, imageGeometry, localPoint, moveImage, turn } from './at
 import { propSource, useImageGeometry } from './propGeometry'
 import { CONTROLS, controlOf, controlSettings, type Control } from './workflow'
 import { aiLabelBox, markBox, showsAI } from './paint'
+import { ThrowLayer } from './ThrowLayer'
 
 export type Insets = { top: number; right: number; bottom: number; left: number }
 export type Zoom = 'fit' | number
@@ -65,6 +66,7 @@ export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false }: {
       {zoomed && <div className="scroll-size" style={{ width: left + w + pad + insets.right, height: top + h + pad + foot + insets.bottom }} onPointerDown={deselect} />}
       <div className="stage" style={{ width: scene.width, height: scene.height, transform: `scale(${s})`, left, top, ...bg }} onPointerDown={deselect}>
         {scene.items.map((it) => (it.kind === 'character' || !it.hidden) && <Placed key={it.id} item={it} edit={edit} drag={drag} onMenu={onMenu} onHover={setHover} />)}
+        <ThrowLayer w={scene.width} h={scene.height} scale={s} />
         {showsAI(scene) && <AiLabel w={scene.width} h={scene.height} />}
         {mark && <Mark w={scene.width} h={scene.height} />}
       </div>

@@ -16,6 +16,16 @@ export async function videoFrames(file: Blob) {
   }
 }
 
+/** every frame of the export in order, decoded front to back (no seeking): its time in seconds and its picture */
+export async function* everyFrame(file: Blob) {
+  const input = new Input({ source: new BlobSource(file), formats: [MP4] })
+  try {
+    const track = await input.getPrimaryVideoTrack()
+    if (!track) throw new Error('Export has no video track')
+    for await (const frame of new CanvasSink(track).canvases()) yield { t: frame.timestamp, canvas: frame.canvas }
+  } finally { input.dispose() }
+}
+
 export async function audioRms(file: Blob, times: number[]) {
   const context = new AudioContext()
   try {

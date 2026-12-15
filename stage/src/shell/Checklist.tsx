@@ -38,12 +38,12 @@ export function Checklist({ goal, partner, blocked, onStart, onFix, onClose }: {
   const checks = useChecks(goal, partner), { ready, of } = readiness(checks), conv = useConversation(), startLabel = useStartLabel(goal, partner)
   // livliv.ai's text is tested by using it: a test would be a paid call
   const paidText = useBrainConfig().kind === 'livliv'
-  const title = GOALS.find((g) => g.id === goal)!.label
+  const what = GOALS.find((g) => g.id === goal)!
   const focusId = focusIdFor(blocked)
   const [foldedState, setFolded] = useState(foldedNow), folded = foldedState && !blocked
   const fold = () => { foldedNow = !folded; setFolded(foldedNow) }
   return <div className={`card popover checklist${folded ? ' folded' : ''}`} role="dialog" aria-label={tr('准备清单')} onPointerDown={(e) => e.stopPropagation()}>
-    <header><span className="title">{tr(title)}{partner && <small>{tr('和 AI 搭档')}</small>}</span><span className="hint num">{tr('准备 {0}/{1}', ready, of)}</span>
+    <header><span className="title">{tr('准备清单')}<small title={tr(what.hint)}>{partner ? `${tr(what.label)} · ${tr('和 AI 搭档')}` : tr(what.label)}</small></span><span className="hint num">{tr('准备 {0}/{1}', ready, of)}</span>
       <button className="icon fold" aria-expanded={!folded} aria-label={tr(folded ? '展开清单' : '折叠清单')} title={tr(folded ? '展开清单' : '折叠清单')} onClick={fold}>{folded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</button>
       <button className="icon" data-close="true" aria-label={tr('收起')} onClick={onClose}><X size={16} /></button></header>
     {!folded && <>

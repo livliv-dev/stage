@@ -7,9 +7,12 @@
 // (0.1.0), no release's. Plain logic: main.ts gives it fetch, the clock and the settings.
 import type { UpdateNote } from '#protocol/bridge'
 
+// The repository is to be renamed from livliv-dev/vtuber-stage to livliv-dev/stage. GitHub then answers the old API
+// address with a redirect (301) to the repository's id, which net.fetch follows, and the release it gives has a page
+// under the new name. So the address stays the old one (it works before and after), and both names' pages are read.
 export const LATEST_RELEASE = 'https://api.github.com/repos/livliv-dev/vtuber-stage/releases/latest'
-/** the only pages a note may link to */
-export const RELEASE_PAGES = 'https://github.com/livliv-dev/vtuber-stage/releases/'
+/** the only pages a note may link to: this repository's release pages, under its name now and after the rename */
+export const RELEASE_PAGES = ['https://github.com/livliv-dev/vtuber-stage/releases/', 'https://github.com/livliv-dev/stage/releases/']
 
 export type Release = { version: string; url: string }
 /** check: the switch; checked: the day GitHub last answered (dayOf); latest: its release then; dismissed: the version
@@ -54,7 +57,7 @@ export function isNewer(release: string, current: string): boolean {
 export function readRelease(body: unknown): Release | null {
   if (!body || typeof body !== 'object') return null
   const { tag_name: tag, html_url: url, draft, prerelease } = body as Record<string, unknown>
-  if (typeof tag !== 'string' || !parseVersion(tag) || typeof url !== 'string' || !url.startsWith(RELEASE_PAGES) || /[\s"'<>]/.test(url)) return null
+  if (typeof tag !== 'string' || !parseVersion(tag) || typeof url !== 'string' || !RELEASE_PAGES.some((page) => url.startsWith(page)) || /[\s"'<>]/.test(url)) return null
   if (draft === true || prerelease === true) return null
   return { version: tag.trim().replace(/^v/, ''), url }
 }

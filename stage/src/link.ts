@@ -3,6 +3,7 @@
 // each character's pose as it drew it; the output only draws what it is sent (so both move alike, and only the
 // editor makes a sound). The editor sends poses only while an output says it is open.
 import type { PlaybackPose } from '@livliv-dev/player'
+import type { Flight } from './throwPlan'
 const query = new URLSearchParams(location.search)
 export const isOutput = query.has('output')
 /** the output window is see-through (&clear=1: the scene's background is transparent, and the shell made it so) */
@@ -14,6 +15,7 @@ export type Msg =
   | { t: 'pose'; id: string; pose: PlaybackPose }
   | { t: 'assets'; key: string; files: [string, Blob][] }
   | { t: 'mark'; on: boolean }                                                  // the LivLiv mark in the corner (outputFeed.ts)
+  | { t: 'throw'; flight: Flight; ago: number } | { t: 'throws-clear' }        // audience throws (throws.ts)
 
 const ch = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('livliv-stage') : null
 const handlers = new Set<(m: Msg) => void>()

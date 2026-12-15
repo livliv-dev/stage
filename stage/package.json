@@ -1,7 +1,7 @@
 {
   "name": "livliv-stage",
   "productName": "LivLiv Stage",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "license": "Apache-2.0",
   "homepage": "https://github.com/livliv-dev/vtuber-stage",
@@ -34,6 +34,7 @@
     "test:mixer": "node test/mixer.mjs",
     "test:audience": "node test/audience.mjs",
     "test:props": "node test/props.mjs",
+    "test:throws": "node test/throws.mjs",
     "test:gamepad": "node test/gamepad.mjs",
     "test:journey": "node test/journey.mjs",
     "test:goals": "node test/goals.mjs",

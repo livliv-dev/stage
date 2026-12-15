@@ -54,7 +54,7 @@ export const stageBindings = (prefix: string): Binding[] => [
   ...'12345'.split('').map((key) => ({ key, do: 'expr:' + key })),
   { key: '0', do: 'clear' }, { key: 'Q', do: 'act:nod' }, { key: 'W', do: 'act:shake' },
   { key: 'C', do: 'calibrate' }, { key: 'M', do: 'mute' }, { key: 'P', do: 'ai-pause' },
-  { key: 'S', do: 'ai-stop' }, { key: 'V', do: 'ptt' },
+  { key: 'S', do: 'ai-stop' }, { key: 'V', do: 'ptt' }, { key: 'X', do: 'throw-stop' },
 ].map((b) => ({ accelerator: prefix + '+' + b.key, do: b.do }))
 
 /** Stage's saved hotkey settings. Settings saved before they started off (`current` false) had them on with

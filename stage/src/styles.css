@@ -177,6 +177,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent-soft); outli
 .stage { position: absolute; transform-origin: 0 0; overflow: hidden; }
 /* over the picture, sized in stage pixels (paint.ts draws the same into recordings) */
 .ai-label { position: absolute; z-index: 1; padding: .3em .75em; border-radius: 999px; background: rgb(0 0 0 / .42); color: #fff; font-weight: 650; line-height: 1.25; white-space: nowrap; pointer-events: none; }
+.throw-layer { position: absolute; left: 0; top: 0; pointer-events: none; }
 .stage-mark { position: absolute; z-index: 1; display: flex; flex-direction: column; align-items: flex-end; color: rgb(255 255 255 / .92); font-family: "Inter Variable", Inter, system-ui, sans-serif; line-height: 1; text-shadow: 0 .05em .35em rgb(0 0 0 / .45); pointer-events: none; }
 .stage-mark b { font-weight: 700; }
 .stage-mark small { margin-top: .16em; font-size: .46em; font-weight: 500; }
@@ -579,7 +580,8 @@ button.link.get { padding: 0; font-size: 12px; }
 .solo-status>span:first-child { display:flex;align-items:center;gap:7px;white-space:nowrap;color:var(--fg) }
 .live-dot { width:6px;height:6px;border-radius:50%;background:#639873 }
 .solo-mode .cast { bottom:84px }
-.live-settings { width:420px;right:328px;bottom:136px;max-height:calc(100vh - 208px);overflow:auto }
+/* 直播间 drops from the top bar at the right, over the side panel, not over the characters (the desktop's does the same) */
+.live-settings { width:420px;right:14px;top:62px;bottom:auto;max-height:calc(100vh - 208px);overflow:auto }
 .live-settings .section { padding:16px 18px }
 .popover.desktop-live-settings { top: 62px; right: 14px; bottom: auto; width: min(430px, calc(100vw - 28px)); max-height: calc(100dvh - 164px); }
 .desktop-live-settings .hint, .desktop-live-settings .field > span { overflow-wrap: anywhere; text-wrap: balance; }
@@ -627,7 +629,6 @@ button.link.get { padding: 0; font-size: 12px; }
   .seg.mode button { padding: 5px 8px; }
   .topbar .left { gap: 6px; }
   .solo-status { left: 232px; right: 316px; gap: 9px; }
-  .live-settings { right: 318px; }
   .console { left: 232px; right: 324px; }
   .talkbar .topic-zone { display: none; }
   .talkbar .model-btn { flex:none;max-width:40px;padding:5px 8px;gap:0 }
@@ -866,10 +867,10 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 
 .system-output { display: block; font-size: 10px; color: var(--fg-3); line-height: 12px; }
 
-.audience-actions { margin: 14px 0; border-top: 1px solid var(--line); padding-top: 12px; font-size: 12px; }
-.audience-actions > summary { cursor: pointer; display: flex; align-items: center; gap: 7px; font-weight: 600; color: var(--fg-2); list-style: none; }
-.audience-actions > summary::after { content: '⌄'; margin-left: auto; color: var(--fg-3); }
-.audience-actions[open] > summary::after { transform: rotate(180deg); }
+.audience-actions, .audience-throws { margin: 14px 0; border-top: 1px solid var(--line); padding-top: 12px; font-size: 12px; }
+.audience-actions > summary, .audience-throws > summary { cursor: pointer; display: flex; align-items: center; gap: 7px; font-weight: 600; color: var(--fg-2); list-style: none; }
+.audience-actions > summary::after, .audience-throws > summary::after { content: '⌄'; margin-left: auto; color: var(--fg-3); }
+.audience-actions[open] > summary::after, .audience-throws[open] > summary::after { transform: rotate(180deg); }
 .audience-actions .num { font-weight: 400; color: var(--fg-3); }
 .audience-rule { margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--hover); }
 .audience-rule-head, .audience-rule-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -880,6 +881,23 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 .audience-rule-bottom .field { flex: 1; }
 .audience-rule-bottom button { flex-shrink: 0; }
 .audience-rule p { margin-bottom: 0; }
+.audience-throws > summary .chip { margin-left: 4px; }
+.audience-throws h4 { margin: 16px 0 0; font-size: 12px; font-weight: 600; color: var(--fg-2); }
+.audience-throws .props { display: flex; flex-wrap: wrap; gap: 6px; }
+.audience-throws .props button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 5px; border-radius: 999px; }
+.audience-throws .props button img { width: 22px; height: 22px; }
+.audience-throws .props button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, #fff); }
+.audience-throws .props button:not(.on) img { opacity: .45; filter: grayscale(1); }
+.audience-throws .when.muted .audience-rule { opacity: .6; }
+.audience-throws .pair { display: flex; gap: 10px; }
+.audience-throws .pair .field { flex: 1; min-width: 0; margin: 10px 0 0; }
+.audience-throws .pair .field input, .audience-throws .pair .field select { width: 100%; min-width: 0; }
+.audience-throws .throw-switch { display: flex; align-items: center; gap: 10px; }
+.audience-throws .throw-switch .switch { flex: 1; }
+.audience-throws .throw-buttons { display: flex; gap: 8px; margin-top: 12px; }
+.audience-throws .throw-buttons button { flex: 1; }
+.audience-throws .copy-help { margin-top: 14px; font-size: 12px; }
+.audience-throws .audience-rule > .hint { margin: 6px 0 0; }
 
 .audience-settings { width: 360px; right: 328px; top: 60px; max-height: calc(100vh - 84px); display: flex; flex-direction: column; overflow: hidden; }
 .audience-settings > header { flex-shrink: 0; }

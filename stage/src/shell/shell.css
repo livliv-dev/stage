@@ -102,7 +102,8 @@
 .status-line .st-tag.live { border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
 .status-line .scope-tag.private b, .status-line .scope-tag.private { color: var(--fg); }
 .status-line .scope-tag.public { color: var(--accent); }
-.st-tag.solo-checks { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: var(--z-panel); }
+/* 准备清单 with no AI: in the line under the stage (SoloStatus), beside 画面实时更新, not over it */
+.st-tag.solo-checks { flex: none; }
 
 /* ---------------------------------------------------------------- the character card's pages */
 .panel .card-pages { margin: 4px 0 6px; }
@@ -175,8 +176,8 @@
 .app.narrow.selected .panel { display: block; position: absolute; left: 8px; right: 8px; top: 60px; bottom: calc(var(--console-h, 130px) + 22px); width: auto; z-index: var(--z-pop); }
 .app.narrow .topbar { gap: 4px; padding-inline: 8px; }
 .app.narrow .topbar .mark { width: 74px; }
-.app.narrow .topbar .seg.mode, .app.narrow .topbar .right > .sep, .app.narrow .topbar .right > button.icon:not([title="设置"]):not(:has(svg.lucide-settings)), .app.narrow .topbar .menu-anchor:not(.scene-switcher):not(.narrow-menu) { display: none; }
-/* the phone's menu: the cast, 请朋友上台, undo, the mixer and the project, which the narrow top bar has no room for */
+.app.narrow .topbar .seg.mode, .app.narrow .topbar .live-room-button, .app.narrow .topbar .right > .sep, .app.narrow .topbar .right > button.icon:not([title="设置"]):not(:has(svg.lucide-settings)), .app.narrow .topbar .menu-anchor:not(.scene-switcher):not(.narrow-menu) { display: none; }
+/* the phone's menu: the cast, 请朋友上台, undo, 直播间, the mixer and the project, which the narrow top bar has no room for */
 .narrow-menu .icon { position: relative; }
 .narrow-menu .icon .friend-state { position: absolute; top: -4px; right: -4px; }
 .narrow-menu .dropdown { right: 0; left: auto; min-width: 200px; }
@@ -187,6 +188,8 @@
 /* 录制 keeps its dot and its title; the word gives its room to the stage name */
 .app.narrow .topbar .rec:not(.live) { font-size: 0; gap: 0; padding: 0; width: 32px; justify-content: center; }
 .app.narrow .topbar .output-button { padding-inline: 10px; }
+/* 直播间 in the top bar: its icon alone when the window is too narrow for its name (the title still says it) */
+@media (max-width: 1023px) { .topbar .live-room-button { font-size: 0; gap: 0; padding: 0; width: 32px; justify-content: center; } }
 .app.narrow .console { left: 8px; right: 8px; }
 .app.narrow .popover.settings { left: 8px; right: 8px; top: 56px; width: auto; max-width: none; max-height: calc(100dvh - 64px); transform: none; translate: none; }
 .app.narrow .start-overlay { inset: 56px 0 0; background: var(--bg); }

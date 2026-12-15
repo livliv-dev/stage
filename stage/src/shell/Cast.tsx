@@ -44,7 +44,8 @@ export function Cast({ guide, onFriend, friendOn }: { guide: ReactNode; onFriend
   </aside>
 }
 
-export function SoloStatus() {
+/** the line under the stage when no AI takes part: the camera and voice input; `children` sit at its end (准备清单) */
+export function SoloStatus({ children }: { children?: ReactNode }) {
   const { scene } = useScene(), ptt = usePtt(), [, redraw] = useState(0)
   useEffect(() => { const off = onActors(() => redraw((n) => n + 1)), timer = setInterval(() => redraw((n) => n + 1), 500); return () => { off(); clearInterval(timer) } }, [])
   const cast = participants(scene)
@@ -56,5 +57,5 @@ export function SoloStatus() {
     : track ? track.face ? tr("面捕已连接") : tr("未识别到面部") : tr("画面实时更新")
   return <div className="solo-status"><span><i className={'live-dot' + (ptt.phase !== 'idle' ? ' recording' : actor?.away || (track && !track.face) ? ' waiting' : '')} />{ptt.phase === 'listening' ? tr("正在听…") : ptt.phase === 'opening' ? tr("正在打开麦克风…") : ptt.phase === 'recognizing' ? tr("正在识别…") : label}</span>
     {ptt.phase !== 'idle' ? <button onClick={ptt.phase === 'listening' ? () => void pttRelease() : pttCancel}>{ptt.phase === 'listening' ? tr("结束语音输入") : tr("取消")}</button> : track?.face && <button onClick={() => actor?.calibrate()}>{tr("校准正面")}</button>}
-    {ptt.error && <span className="error">{tr(ptt.error ?? '')}</span>}</div>
+    {ptt.error && <span className="error">{tr(ptt.error ?? '')}</span>}{children}</div>
 }

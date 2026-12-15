@@ -34,7 +34,7 @@ try {
   relay = await startRelay({ port: 0 }); const service = `ws://127.0.0.1:${relay.address.port}/room`, origin = await serve()
   browser = await chromium.launch({ args: ['--allow-loopback-in-peer-connection', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${mic}`] })
   // A friend's LAN HTTP page has getRandomValues, but no secure-context randomUUID.
-  const lan = await browser.newContext()
+  const lan = await browser.newContext(); lan.setDefaultTimeout(testTimeout(30000))
   await lan.route('http://stage-lan.test/**', async (route) => {
     const url = new URL(route.request().url())
     if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>LAN package test</title>' })
@@ -55,7 +55,7 @@ try {
   assert.notEqual(...report.lanPackages.ids)
   await lan.close()
   for (const [index, format] of ['png', 'livliv', 'vrm'].entries()) {
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['microphone'] }); contexts.push(context)
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['microphone'] }); context.setDefaultTimeout(testTimeout(30000)); contexts.push(context)
     await context.addInitScript(() => {
       localStorage.setItem('livliv-stage:coached', '1'); localStorage.setItem('livliv-stage:locale', 'zh-Hans')
       window.testPeers = []; window.rtcLog = []
@@ -103,7 +103,7 @@ try {
   assert.equal(await host.evaluate(async (id) => (await import('/src/collab/streams.ts')).remoteSounds().find((sound) => sound.id === id).volume, ids[1]), 0)
   await host.getByRole('button', { name: '听到 Guest', exact: true }).click()
   // A separate same-profile output must receive temporary assets before it loads the remote actors.
-  output = await contexts[0].newPage(); await output.goto(origin + '/?output=1&clear=1'); await output.waitForFunction(() => window.__stage.actors.size === 3 && [...window.__stage.actors.values()].every((actor) => actor.status === 'ready'))
+  output = await contexts[0].newPage(); output.setDefaultTimeout(testTimeout(30000)); await output.goto(origin + '/?output=1&clear=1'); await output.waitForFunction(() => window.__stage.actors.size === 3 && [...window.__stage.actors.values()].every((actor) => actor.status === 'ready'))
   await output.screenshot({ path: join(artifacts, 'output-three-formats.png'), omitBackground: true })
   await new Promise((resolve) => setTimeout(resolve, 1000))
   // The microphone can be silenced while the sender's stable voice mix keeps the connection alive.
