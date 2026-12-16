@@ -126,6 +126,9 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent-soft); outli
 /* 下载桌面版 in English and Japanese runs long: the icon alone (the words in its title) until the top bar has room, which
    at 1440 it hasn't (the stage's name was cut to its first letters) */
 @media (max-width: 1599px) { :lang(en) .topbar .desktop-entry .desktop-label, :lang(ja) .topbar .desktop-entry .desktop-label { display: none; } :lang(en) .topbar .desktop-entry, :lang(ja) .topbar .desktop-entry { padding: 5px 8px; } }
+/* 直播间 (1.0.1) next to them: its icon alone too in English and Japanese until 1600, the words in its title; else the
+   stage's name is cut again at 1440 */
+@media (max-width: 1599px) { :lang(en) .topbar .live-room-button, :lang(ja) .topbar .live-room-button { font-size: 0; gap: 0; padding: 0; width: 32px; justify-content: center; } }
 .create-link { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; font-size: 12px; }
 .topbar .name { width: 200px; border-color: transparent; background: transparent; font-weight: 500; }
 .topbar .name:hover { border-color: var(--line); }
