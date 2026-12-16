@@ -15,7 +15,7 @@ function fixture(version = '0.4.1') {
 test('finds the installers of a release, from the repository the workflow runs in', () => {
   assert.deepEqual(mirrorAssets(fixture('1.1.0')).map(a => a.name),
     ['LivLiv-Stage-1.1.0-arm64.dmg', 'LivLiv-Stage-1.1.0-x64.dmg', 'LivLiv-Stage-Setup-1.1.0.exe'])
-  const repo = process.env.GITHUB_REPOSITORY || 'livliv-dev/vtuber-stage'
+  const repo = process.env.GITHUB_REPOSITORY || 'livliv-dev/stage'
   assert.equal(mirrorAssets(fixture()).at(-1).source, `https://github.com/${repo}/releases/download/v0.4.1/LivLiv-Stage-Setup-0.4.1.exe`)
 })
 

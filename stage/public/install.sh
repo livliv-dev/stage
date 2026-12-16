@@ -7,7 +7,7 @@
 # LIVLIV_STAGE_DIR sets another folder than /Applications.
 set -euo pipefail
 
-releases="https://github.com/livliv-dev/vtuber-stage/releases/latest"
+releases="https://github.com/livliv-dev/stage/releases/latest"
 if [ "$(uname -s)" != "Darwin" ]; then
   echo "This installer is for macOS. Other systems: $releases"
   exit 1
@@ -23,7 +23,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 # the latest release's zip for this Mac, and the SHA-256 GitHub keeps for it (read with macOS's own plutil)
 release="$tmp/release.json"
-curl -fsSL -o "$release" "https://api.github.com/repos/livliv-dev/vtuber-stage/releases/latest"
+curl -fsSL -o "$release" "https://api.github.com/repos/livliv-dev/stage/releases/latest"
 url="" sum="" i=0
 while name=$(plutil -extract "assets.$i.name" raw -o - "$release" 2>/dev/null); do
   case "$name" in

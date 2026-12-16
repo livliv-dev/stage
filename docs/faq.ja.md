@@ -54,7 +54,7 @@ Stage は利用データを集めません。[プライバシー](../README.ja.m
 
 Stage は「複数のキャラクターが同じステージに立つ」ために作っています。下の表は各プロジェクト自身の README、ドキュメント、
 リリースノート、ライセンスから **2026-12-12** にまとめたものです。「記載なし」はドキュメントに見つからなかったという意味で、
-できないという意味ではありません。誤りや古い情報があれば [issue](https://github.com/livliv-dev/vtuber-stage/issues) で
+できないという意味ではありません。誤りや古い情報があれば [issue](https://github.com/livliv-dev/stage/issues) で
 お知らせください。
 
 | | LivLiv Stage | [AIRI](https://github.com/moeru-ai/airi) | [Open-LLM-VTuber](https://github.com/Open-LLM-VTuber/Open-LLM-VTuber) | [AITuberKit](https://github.com/tegnike/aituber-kit) |

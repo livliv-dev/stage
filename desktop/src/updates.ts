@@ -7,11 +7,11 @@
 // (0.1.0), no release's. Plain logic: main.ts gives it fetch, the clock and the settings.
 import type { UpdateNote } from '#protocol/bridge'
 
-// The repository is to be renamed from livliv-dev/vtuber-stage to livliv-dev/stage. GitHub then answers the old API
-// address with a redirect (301) to the repository's id, which net.fetch follows, and the release it gives has a page
-// under the new name. So the address stays the old one (it works before and after), and both names' pages are read.
-export const LATEST_RELEASE = 'https://api.github.com/repos/livliv-dev/vtuber-stage/releases/latest'
-/** the only pages a note may link to: this repository's release pages, under its name now and after the rename */
+// The repository was livliv-dev/vtuber-stage until 12-16 and is livliv-dev/stage since. The old API address still
+// answers (a redirect, 301, which net.fetch follows), so 1.0.1 keeps working; this one asks the new name directly.
+// A release page under the old name may still be in settings.json from before the rename, so both names' are read.
+export const LATEST_RELEASE = 'https://api.github.com/repos/livliv-dev/stage/releases/latest'
+/** the only pages a note may link to: this repository's release pages, under its new name and its old one */
 export const RELEASE_PAGES = ['https://github.com/livliv-dev/vtuber-stage/releases/', 'https://github.com/livliv-dev/stage/releases/']
 
 export type Release = { version: string; url: string }

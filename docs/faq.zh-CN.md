@@ -51,7 +51,7 @@ AIRI 的角色卡导入。
 
 Stage 是为「多个角色同台」做的。下表根据各项目自己的 README、文档、发布说明和许可证整理，核对日期 **2026-12-12**。
 「文档未提及」是我们在它的文档里没找到，不代表做不到。有错或过时，欢迎
-[提 issue](https://github.com/livliv-dev/vtuber-stage/issues)，我们会改。
+[提 issue](https://github.com/livliv-dev/stage/issues)，我们会改。
 
 | | LivLiv Stage | [AIRI](https://github.com/moeru-ai/airi) | [Open-LLM-VTuber](https://github.com/Open-LLM-VTuber/Open-LLM-VTuber) | [AITuberKit](https://github.com/tegnike/aituber-kit) |
 |---|---|---|---|---|

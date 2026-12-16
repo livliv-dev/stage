@@ -54,7 +54,7 @@ The 1.0 app isn't signed yet. [Try it](../README.md#try-it) shows how to open it
 
 Stage is made for several characters on one stage. Here is what we found in each project's own README, docs, release
 notes and licence on **2026-12-12**. "Not in its docs" means we didn't find it written there, not that it can't be
-done. Something wrong or out of date? [Open an issue](https://github.com/livliv-dev/vtuber-stage/issues) and we'll fix
+done. Something wrong or out of date? [Open an issue](https://github.com/livliv-dev/stage/issues) and we'll fix
 it.
 
 | | LivLiv Stage | [AIRI](https://github.com/moeru-ai/airi) | [Open-LLM-VTuber](https://github.com/Open-LLM-VTuber/Open-LLM-VTuber) | [AITuberKit](https://github.com/tegnike/aituber-kit) |
