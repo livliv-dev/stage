@@ -15,7 +15,7 @@ import { REPO } from './GitHubLink'
 import { PRODUCT } from './core/product'
 
 /** the newest desktop app (macOS and Windows) */
-export const RELEASES = 'https://github.com/livliv-dev/vtuber-stage/releases/latest'
+export const RELEASES = 'https://github.com/livliv-dev/stage/releases/latest'
 
 let open = false
 const listeners = new Set<() => void>()
