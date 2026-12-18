@@ -12,7 +12,7 @@ import { hitExpression, HIT_ACTIONS, PROP_IDS, readThrows, VOLLEY, type Ask, typ
 import { propName, propUrl } from './throwProps'
 import { resumeThrows, stopThrows, throwsName, tryThrow, useThrows } from './throws'
 
-const MOVES: Record<HitAction, () => string> = { tilt: () => tr('歪头'), shake: () => tr('摇头'), hop: () => tr('跳一下'), nod: () => tr('点头'), none: () => tr('不动') }
+const MOVES: Record<HitAction, () => string> = { flinch: () => tr('吓一跳'), tilt: () => tr('歪头'), shake: () => tr('摇头'), hop: () => tr('跳一下'), nod: () => tr('点头'), none: () => tr('不动') }
 
 function Count({ label, value, min = 1, max = VOLLEY, set }: { label: string; value: number; min?: number; max?: number; set: (n: number) => void }) {
   return <label className="field"><span>{label}</span><input type="number" min={min} max={max} value={value} onChange={(e) => { const n = +e.target.value; if (Number.isInteger(n) && n >= min && n <= max) set(n) }} /></label>

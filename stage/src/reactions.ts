@@ -1,7 +1,10 @@
+import { EXTRA_ACTIONS, type StageActionId } from '../../protocol/src/stageCommands'
+
 /** Semantic reactions stay independent of the renderer and model provider. */
 export type ReactionFeeling = 'neutral' | 'happy' | 'shy' | 'angry' | 'sad' | 'surprised' | 'curious' | 'confused' | 'amused' | 'proud' | 'thoughtful'
-export type ReactionMove = 'none' | 'nod' | 'shake' | 'tilt' | 'hop' | 'shy'
+export type ReactionMove = 'none' | Exclude<StageActionId, 'away'>
 export type ReactionPhase = 'idle' | 'listening' | 'thinking' | 'waiting' | 'interrupted'
+export type ReactionExpressionOptions = { blink?: boolean; speed?: number }
 export type ReactionCue = {
   /** Fraction of the utterance, from 0 to 1. */
   at: number
@@ -18,7 +21,7 @@ export type ReactionSettings = { enabled: boolean; intensity: number; listen?: b
 export type ReactionExpression = { id: string; label: string; labels?: Record<string, string> }
 
 const FEELINGS: ReactionFeeling[] = ['neutral', 'happy', 'shy', 'angry', 'sad', 'surprised', 'curious', 'confused', 'amused', 'proud', 'thoughtful']
-const MOVES: ReactionMove[] = ['none', 'nod', 'shake', 'tilt', 'hop', 'shy']
+const MOVES: readonly ReactionMove[] = ['none', 'nod', 'shake', 'tilt', 'hop', 'shy', ...EXTRA_ACTIONS]
 const ALIASES: Record<Exclude<ReactionFeeling, 'neutral'>, string[]> = {
   happy: ['smile', 'happy', 'joy', '开心', '微笑', '笑顔', '笑'],
   shy: ['shy', 'blush', '害羞', '照れ'],
@@ -31,9 +34,37 @@ const ALIASES: Record<Exclude<ReactionFeeling, 'neutral'>, string[]> = {
   proud: ['proud', 'smug', '得意', '自信'],
   thoughtful: ['thoughtful', 'thinking', 'think', '思考', '考え'],
 }
-const FALLBACK: Partial<Record<ReactionFeeling, { action: ReactionMove; look?: 'camera' | 'away' }>> = {
-  curious: { action: 'tilt' }, confused: { action: 'tilt' }, amused: { action: 'nod' },
-  proud: { action: 'nod', look: 'camera' }, thoughtful: { action: 'none', look: 'away' },
+/** Varied move pools per feeling: used when a model lacks an expression texture, or when repeated smiles yield to open-eyed acting. */
+const FEELING_MOVES: Partial<Record<ReactionFeeling, readonly Exclude<ReactionMove, 'none'>[]>> = {
+  happy: ['perk', 'wink', 'lean', 'bounce'],
+  amused: ['laugh', 'wink', 'smug', 'nod'],
+  shy: ['shy', 'fidget', 'turnAway'],
+  angry: ['glare', 'huff', 'squint'],
+  sad: ['droop', 'downcast', 'sigh'],
+  surprised: ['gasp', 'startle', 'blinks'],
+  curious: ['tilt', 'skeptical', 'lean'],
+  confused: ['tilt', 'skeptical', 'blinks'],
+  proud: ['smug', 'wink', 'perk', 'nod'],
+  thoughtful: ['ponder', 'lookAway'],
+}
+const FALLBACK_LOOK: Partial<Record<ReactionFeeling, 'camera' | 'away'>> = {
+  proud: 'camera',
+  thoughtful: 'away',
+}
+const SMILE_COOLDOWN_MS = 6000
+const EXPR_DEBOUNCE_MS = 1800
+/** a cue weaker than this is a minor beat: it may give way to a move instead of changing the whole face */
+const MINOR = 0.7
+/** how many moves back the rotation remembers (twice the biggest pool) */
+const MOVE_MEMORY = 8
+/** the pool's move played longest ago (one never played first, in the pool's order): each gets its turn, whatever
+ *  other feelings played in between */
+const pickMove = (feeling: ReactionFeeling | undefined, recent?: readonly ReactionMove[]): Exclude<ReactionMove, 'none'> | undefined => {
+  const pool = feeling ? FEELING_MOVES[feeling] : undefined
+  if (!pool?.length) return undefined
+  let pick = pool[0], at = Infinity
+  for (const m of pool) { const last = recent ? recent.lastIndexOf(m) : -1; if (last < at) { pick = m; at = last } }
+  return pick
 }
 const numberIn = (value: unknown, low: number, high: number): value is number => typeof value === 'number' && Number.isFinite(value) && value >= low && value <= high
 
@@ -98,16 +129,17 @@ export function reactionExpression(feeling: ReactionFeeling, expressions: readon
 }
 
 export type ReactionPlan = { expression?: string | null; weight: number; action?: ReactionMove; look?: 'camera' | 'away'; duration: number }
-export function planReaction(cue: ReactionCue, expressions: readonly ReactionExpression[], intensity: number, expressionStrength = 1): ReactionPlan {
+export function planReaction(cue: ReactionCue, expressions: readonly ReactionExpression[], intensity: number, expressionStrength = 1, recent?: readonly ReactionMove[]): ReactionPlan {
   const expression = cue.expression && expressions.some((entry) => entry.id === cue.expression) ? cue.expression : cue.feeling === undefined ? undefined : reactionExpression(cue.feeling, expressions)
   const missing = cue.feeling !== undefined && cue.feeling !== 'neutral' && expression === null
-  const fallback = missing ? FALLBACK[cue.feeling!] : undefined
+  const fallbackMove = missing ? (cue.feeling === 'thoughtful' && cue.action === 'none' ? 'none' : pickMove(cue.feeling, recent)) : undefined
+  const fallbackLook = missing && cue.feeling ? FALLBACK_LOOK[cue.feeling] : undefined
   return {
     // An unsupported expression leaves the current face alone; it is not presented as an available expression.
     expression: missing ? undefined : expression,
     weight: Math.max(0, Math.min(1, intensity * expressionStrength * (cue.strength ?? 1))),
-    action: cue.action === undefined || cue.action === 'none' ? fallback?.action ?? cue.action : cue.action,
-    look: cue.look ?? fallback?.look,
+    action: cue.action === undefined || cue.action === 'none' ? fallbackMove ?? cue.action : cue.action,
+    look: cue.look ?? fallbackLook,
     duration: Math.max(0.2, cue.duration ?? 1.8),
   }
 }
@@ -117,7 +149,7 @@ export type ReactionHost = {
   canReact(): boolean
   expressions(): readonly ReactionExpression[]
   expressionStrength(): number
-  expression(id: string | null, weight: number): boolean
+  expression(id: string | null, weight: number, options?: ReactionExpressionOptions): boolean
   act(action: Exclude<ReactionMove, 'none'>, strength: number): void
   look(direction: 'camera' | 'away'): void
 }
@@ -134,6 +166,10 @@ export class ReactionDirector {
   private revision = 0
   private lastAt = -Infinity
   private lastPhaseAt = -Infinity
+  private lastSmileAt = -Infinity
+  private lastExprAt = -Infinity
+  private lastExprId: string | null = null
+  private recentMoves: Exclude<ReactionMove, 'none'>[] = []
   private manualExpression = false
   private manualUntil = 0
   private ownsExpression = false
@@ -148,6 +184,7 @@ export class ReactionDirector {
   manual(active: boolean) {
     this.manualExpression = active
     this.ownsExpression = false
+    this.forgetFace()
     this.clearExpiry()
     this.revision++
   }
@@ -159,26 +196,51 @@ export class ReactionDirector {
   }
 
   private apply(cue: ReactionCue, planned: boolean, phase = false) {
-    const settings = this.host.settings()
+    const settings = this.host.settings(), now = this.time.now()
     // Waiting and thinking must not consume the interval reserved for content reactions.
     const lastAt = phase ? Math.max(this.lastAt, this.lastPhaseAt) : this.lastAt
-    if (!this.available || (!planned && this.time.now() - lastAt < (settings.cooldownSeconds ?? 1.6) * 1000)) return false
+    if (!this.available || (!planned && now - lastAt < (settings.cooldownSeconds ?? 1.6) * 1000)) return false
     const mapped = cue.feeling ? settings.mapping?.[cue.feeling] : undefined
-    const plan = planReaction({ ...cue, duration: cue.duration ?? settings.holdSeconds, expression: mapped ?? cue.expression }, this.host.expressions(), settings.intensity, this.host.expressionStrength())
-    const changed = plan.expression !== undefined && this.host.expression(plan.expression, plan.weight)
+    const plan = planReaction({ ...cue, duration: cue.duration ?? settings.holdSeconds, expression: mapped ?? cue.expression }, this.host.expressions(), settings.intensity, this.host.expressionStrength(), this.recentMoves)
+    // Minor beats keep live eyes and play a move instead: one more of the smile already shown keeps it longer (not set
+    // again), and one right after another face doesn't swap the whole face again. A strong cue changes the face as before.
+    let expr = plan.expression, action = plan.action
+    const minor = !phase && !mapped && !cue.expression && (cue.strength ?? 1) < MINOR
+    const moreSmile = minor && expr === 'smile' && this.ownsExpression && this.lastExprId === 'smile' && now - this.lastSmileAt < SMILE_COOLDOWN_MS
+    const rapidMinorSwap = minor && expr !== undefined && expr !== null && expr !== this.lastExprId && now - this.lastExprAt < EXPR_DEBOUNCE_MS
+    if (moreSmile || rapidMinorSwap) {
+      expr = undefined
+      if (!action || action === 'none') action = pickMove(cue.feeling, this.recentMoves) ?? action
+    }
+    if (moreSmile) {
+      this.clearExpiry()
+      const revision = ++this.revision
+      this.expiry = this.time.later(() => this.clearOwned(revision), plan.duration * 1000)
+    }
+    const changed = expr !== undefined && this.host.expression(expr, plan.weight, { blink: true })
     if (changed) {
       this.clearExpiry()
-      this.ownsExpression = plan.expression !== null
+      this.ownsExpression = expr !== null
+      if (expr) {
+        this.lastExprAt = now; this.lastExprId = expr
+        if (expr === 'smile') this.lastSmileAt = now
+      } else {
+        this.lastExprId = null
+      }
       const revision = ++this.revision
       if (this.ownsExpression) this.expiry = this.time.later(() => this.clearOwned(revision), plan.duration * 1000)
     }
     const motion = Math.min(1, (settings.motion ?? 0.85) * (cue.strength ?? 1))
-    const moved = plan.action && plan.action !== 'none' && motion > 0
-    if (moved) this.host.act(plan.action as Exclude<ReactionMove, 'none'>, motion)
+    const moved = action && action !== 'none' && motion > 0
+    if (moved) {
+      this.host.act(action as Exclude<ReactionMove, 'none'>, motion)
+      this.recentMoves.push(action as Exclude<ReactionMove, 'none'>)
+      if (this.recentMoves.length > MOVE_MEMORY) this.recentMoves.shift()
+    }
     if (plan.look) this.host.look(plan.look)
-    if (changed || moved || plan.look) {
-      if (phase) this.lastPhaseAt = this.time.now()
-      else this.lastAt = this.time.now()
+    if (changed || moreSmile || moved || plan.look) {
+      if (phase) this.lastPhaseAt = now
+      else this.lastAt = now
       return true
     }
     return false
@@ -197,7 +259,7 @@ export class ReactionDirector {
     if (phase === 'idle') { this.phase = phase; this.stop(); return }
     if (this.phase === phase) return
     this.phase = phase
-    if (phase === 'thinking') this.apply({ at: 0, feeling: 'thoughtful', duration: 1.2 }, false, true)
+    if (phase === 'thinking') this.apply({ at: 0, feeling: 'thoughtful', action: 'none', duration: 1.2 }, false, true)
     else if (phase === 'interrupted') this.apply({ at: 0, feeling: 'confused', duration: 0.8 }, false, true)
     else if (phase === 'waiting') this.apply({ at: 0, look: 'camera', duration: 1 }, false, true)
   }
@@ -221,10 +283,13 @@ export class ReactionDirector {
 
   private clearOwned(revision: number) {
     if (revision !== this.revision || !this.ownsExpression || this.manualExpression) return
-    this.host.expression(null, this.host.expressionStrength())
+    this.host.expression(null, this.host.expressionStrength(), { blink: true })
     this.ownsExpression = false
+    this.forgetFace()
     this.expiry = null
   }
+  /** the face it set is gone (back to neutral, or the user's own): the next one is no swap and no repeat */
+  private forgetFace() { this.lastExprId = null; this.lastExprAt = -Infinity }
   private clearExpiry() { if (this.expiry !== null) { this.time.cancel(this.expiry); this.expiry = null } }
   private clearTimeline() { for (const timer of this.timers) this.time.cancel(timer); this.timers.clear() }
 }

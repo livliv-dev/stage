@@ -8,8 +8,8 @@
 
 | do | 其他字段 | 行为 |
 | --- | --- | --- |
-| expr | id，可选 character、weight 0–1、on、duration 0.5–30 | 设置表情；on:false 只关闭该表情 |
-| act | id: nod/shake/tilt/hop/shy/away，可选 character | 动作或暂离 |
+| expr | id，可选 character、weight 0–1、on、duration 0.5–30、blink | 设置表情；on:false 只关闭该表情；blink:true 时从默认表情换上或换回时眨一下眼，表情在闭眼时换上（没有面部追踪时） |
+| act | id，可选 character | 动作或暂离：nod、shake、tilt、hop、shy、away，以及 perk、lean、fidget、turnAway、startle、blinks、droop、downcast、huff、glare、ponder、bounce、tremble、sigh、bow、laugh、lookAway、approach、stepBack、squint、closeEyes、wink、smug、skeptical、gasp、flinch；state 里每个角色的 actions 列出可用的 |
 | clear | 可选 character | 恢复表情与暂离状态 |
 | calibrate | 可选 character | 对有有效输入的摄像头、回放、手柄或网络追踪校准 |
 | mute | 可选 character、on | 指定角色或全部角色静音；缺少 on 时切换 |
@@ -24,7 +24,7 @@
 
 200 表示已应用；202 带 pending，表示录音、识别或设备切换已接受，通过 state 查询结果。400 无效指令，403 鉴权/来源不允许，404 角色或表情不存在，409 当前状态不支持，503 编辑器未就绪或超时。
 
-原 URL 形式 `/api/live/cmd?do=act:nod&m=AVATAR_ID` 仍可用，m 是 Stage 角色实例 ID。建议令牌放 Authorization 头。
+原 URL 形式 `/api/live/cmd?do=act:nod&m=AVATAR_ID` 仍可用，m 是 Stage 角色实例 ID；它和网站的按钮地址同一套写法，动作只有 nod、shake、tilt、hop、shy、away 六个，其余动作和 blink 请用 `POST /api/stage/command`。建议令牌放 Authorization 头。
 
 输出窗口不能取得令牌或修改服务；关闭服务会终止未接收完的请求。支持查询和切换命名镜头。没有部署公网服务，也不兼容完整 VTS 插件协议。
 

@@ -43,6 +43,7 @@ export function StartPage({ onGoal, onTemplate, onAdd, onClose }: { onGoal: (goa
     </div>
     {features.host === 'site' && <div className="start-secondary site">
       <a href="/create" target="_blank" rel="noopener">{tr('在 livliv.ai 创建角色')}</a>
+      <a href="https://market.livliv.ai" target="_blank" rel="noopener">{tr('逛角色市场')}</a>
       {account.status !== 'in' && <a href={signInUrl()}>{tr('登录 livliv.ai')}</a>}
     </div>}
   </div>

@@ -1,6 +1,6 @@
 // The tools on the left (a character, a caption, text, a picture) and the card that adds a character.
 import { useEffect, useRef, useState } from 'react'
-import { Captions, FolderOpen, Image as ImageIcon, FileBox, Plus, Search, Type, UserPlus, X } from 'lucide-react'
+import { Captions, ExternalLink, FolderOpen, Image as ImageIcon, FileBox, Plus, Search, Type, UserPlus, X } from 'lucide-react'
 import { byId, fromFiles, fromKept, fromPngs, mine as accountCharacters, samples, UNSAVED, type Pick } from '../library'
 import { PNG_SLOTS, type PngSlot } from '../bodies/png'
 import { forget, kept, type Kept } from '../vault'
@@ -106,7 +106,7 @@ export function AddCharacter({ left, onClose, onSignIn }: { left: number; onClos
         <div className="seg add-gender">{([['all', '全部'], ['f', '女生'], ['m', '男生']] as const).map(([value, label]) =>
           <button key={value} className={gender === value ? 'on' : ''} onClick={() => setGender(value)}>{tr(label)}</button>)}</div>
       </div>
-      <p className="label">{tr("精选角色")}</p>
+      <p className="label split"><span>{tr("精选角色")}</span><a className="link" href="https://market.livliv.ai" target="_blank" rel="noopener">{tr("逛角色市场")}<ExternalLink size={12} /></a></p>
       {filteredSamples.length > 0 ? <div className="grid">
         {filteredSamples.map((p) => (
           <button key={p.id} className="pick" title={p.card?.tagline ?? p.persona} onClick={() => take(p)}>

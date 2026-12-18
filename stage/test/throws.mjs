@@ -62,7 +62,7 @@ try {
   await panel.getByText('先连接 Twitch：连上以后才收得到 Cheer 和订阅', { exact: true }).waitFor(); await obsHint.waitFor()
   report.panel = 'turned on from the 直播间 card; says Twitch and the output window are still to do'
 
-  // 试一下 on the Cheer row: a prop at Nana's head; she tilts, shows shy (she has no surprised) and goes back to the
+  // 试一下 on the Cheer row: a prop at Nana's head; she flinches, shows shy (she has no surprised) and goes back to the
   // expression the streamer had set
   await page.evaluate(() => window.__stage.actors.get('nana').setExpression('smile'))
   const row = (name) => panel.locator('.audience-rule', { hasText: name })
@@ -71,9 +71,9 @@ try {
   const [first] = await throws(); assert.ok(first, 'a prop in the air')
   assert.ok(first.to[0] > 80 + 320 * .35 && first.to[0] < 80 + 320 * .65 && first.to[1] > 30 + 480 * .08 && first.to[1] < 30 + 480 * .2, `aimed at the top of Nana's head: ${first.to}`)
   await page.waitForFunction(() => window.__stage.actors.get('nana').expression === 'shy')
-  assert.deepEqual(await page.evaluate(() => window.moves.at(-1)?.[0]), 'tilt')
+  assert.deepEqual(await page.evaluate(() => window.moves.at(-1)?.[0]), 'flinch')
   await page.waitForFunction(() => window.__stage.actors.get('nana').expression === 'smile', null, { timeout: testTimeout(5000) })
-  report.hit = { to: first.to, expression: 'shy, then smile again', move: 'tilt' }
+  report.hit = { to: first.to, expression: 'shy, then smile again', move: 'flinch' }
   await clearAir()
 
   // Twitch: a cheer of 300 Bits throws 3; a bundle of 5 gifted subs, which Twitch follows with 5 single gifts, throws 5;

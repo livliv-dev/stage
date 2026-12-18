@@ -1,5 +1,5 @@
 import { tr } from './i18n'
-import { LivLivError, type PlaybackPose } from '@livliv-dev/player'
+import { LivLivError, type ExpressionOptions, type PlaybackPose } from '@livliv-dev/player'
 import { refused } from './modelCheck'
 import { startFaceTracking, type FaceTracking } from '@livliv-dev/player/tracking'
 import { createSpeech, startLipSync, type LipSync, type LipSyncOptions, type Speech } from '@livliv-dev/player/voice'
@@ -78,6 +78,9 @@ export class Actor {
   private pace = 0
   private next: { at: number; look: Look | null | 'free' } | null = null
   private aim: Look | null | 'free' = null
+  /** look() calls so far: a glance gives the eyes back only if nothing turned them meanwhile */
+  private turns = 0
+  private glancing: { back: Look | null | 'free'; turn: number; timer: number } | null = null
   private nodAt: number | null = null
   private nodTime = -1
   private disposed = false
@@ -115,7 +118,7 @@ export class Actor {
       canReact: () => !this.disposed && !isOutput && !this.item.remote && !this.item.hidden && this.status === 'ready' && (this.item.driver === 'auto' || this.item.driver === 'mic'),
       expressions: () => this.player.expressions,
       expressionStrength: () => this.item.tuning.expressionStrength,
-      expression: (id, weight) => this.applyExpression(id, weight),
+      expression: (id, weight, options) => this.applyExpression(id, weight, options),
       act: (action, strength) => this.player.act(action, strength),
       look: (direction) => {
         if (this.item.gaze !== 'people') return
@@ -173,21 +176,21 @@ export class Actor {
   get faceVideo() { return this.face?.video ?? null }
   get trackingSample() { return !isOutput && !this.item.remote ? this.player.parameterSample : null }
   get expression() { return this.expressionId }
-  setExpression(id: string | null, weight = this.item.tuning.expressionStrength) {
-    if (!this.applyExpression(id, weight)) return false
+  setExpression(id: string | null, weight = this.item.tuning.expressionStrength, options?: ExpressionOptions) {
+    if (!this.applyExpression(id, weight, options)) return false
     this.reactions.manual(id !== null)
     return true
   }
-  private applyExpression(id: string | null, weight = this.item.tuning.expressionStrength) {
-    const applied = this.player.setExpression(id, weight)
+  private applyExpression(id: string | null, weight = this.item.tuning.expressionStrength, options?: ExpressionOptions) {
+    const applied = this.player.setExpression(id, weight, options)
     if (applied) { clearTimeout(this.expressionExpiry); this.expressionExpiry = 0; this.expressionId = id; this.expressionRevision++; changed() }
     return applied
   }
-  pulseExpression(id: string, seconds: number, weight?: number) {
-    if (!this.setExpression(id, weight)) return false
+  pulseExpression(id: string, seconds: number, weight?: number, options?: ExpressionOptions) {
+    if (!this.setExpression(id, weight, options)) return false
     const revision = this.expressionRevision
     this.expressionExpiry = window.setTimeout(() => {
-      if (!this.disposed && this.expressionRevision === revision) this.setExpression(null)
+      if (!this.disposed && this.expressionRevision === revision) this.setExpression(null, undefined, { blink: true })
     }, seconds * 1000)
     return true
   }
@@ -195,13 +198,13 @@ export class Actor {
    *  stays. Hits in a row keep the first one's way back */
   flashExpression(id: string, seconds: number) {
     const back = this.flash && this.expressionId === this.flash.id ? this.flash.back : this.expressionId
-    if (!this.applyExpression(id)) return false
+    if (!this.applyExpression(id, undefined, { speed: 2.5 })) return false
     const revision = this.expressionRevision
     this.flash = { id, back }
     this.expressionExpiry = window.setTimeout(() => {
       if (this.disposed || this.expressionRevision !== revision) return
       this.flash = null
-      this.applyExpression(back)
+      this.applyExpression(back, undefined, { blink: true })
     }, seconds * 1000)
     return true
   }
@@ -537,6 +540,7 @@ export class Actor {
 
   silence() { this.utter?.stop(); this.utter = null; this.systemVoice = false; this.reactions.stop() }
   look(at: Look | null | 'free', delay = 0) {
+    this.turns++
     this.next = { at: performance.now() + delay * 1000, look: at && at !== 'free' ? {
       x: Math.max(-1, Math.min(1, (at.x - this.item.x) / this.item.w * 2 - 1)),
       y: Math.max(-1, Math.min(1, 1 - (at.y - this.item.y) / this.item.h * 2)),
@@ -547,10 +551,23 @@ export class Actor {
     else this.player.lookAt(this.aim ? this.aim.x * (this.item.mirror ? -1 : 1) : 0, this.aim?.y ?? 0.5)
   }
   rest(delay = 0) { this.setPhase('idle'); this.look(this.item.gaze === 'free' ? 'free' : null, delay) }
+  /** looks at `at` (stage coordinates) for `seconds`, then back where it looked before (at the one talking, the
+   *  camera, …), unless something else turned the eyes meanwhile. Glances in a row go back to where the first began */
+  glance(at: Look, seconds: number) {
+    const g = this.glancing
+    const back = g && g.turn === this.turns ? g.back : this.next ? this.next.look : this.aim
+    if (g) clearTimeout(g.timer)
+    this.look(at)
+    const turn = this.turns
+    this.glancing = { back, turn, timer: window.setTimeout(() => {
+      this.glancing = null
+      if (!this.disposed && this.turns === turn) { this.turns++; this.next = { at: performance.now(), look: back } }
+    }, seconds * 1000) }
+  }
   dispose() {
     this.liveVoice?.close()
     this.disposed = true; this.driverRun++
-    clearTimeout(this.expressionExpiry); this.silence(); this.offInputs(); this.offQuality(); this.offMixer(); this.stopDriver?.()
+    clearTimeout(this.expressionExpiry); if (this.glancing) clearTimeout(this.glancing.timer); this.silence(); this.offInputs(); this.offQuality(); this.offMixer(); this.stopDriver?.()
     this.micStream?.getTracks().forEach((t) => t.stop())
     const live = this.format !== 'png' && !this.player.contextLost  // a PNGTuber draws in 2D
     this.voice.dispose(); this.player.dispose({ release: true })

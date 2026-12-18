@@ -4915,6 +4915,8 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "口令": {"zh-Hans": "口令", "zh-Hant": "口令", "en": "Command", "ja": "コマンド"},
   "收到以后": {"zh-Hans": "收到以后", "zh-Hant": "收到以後", "en": "When it arrives", "ja": "届いたら"},
   "不动": {"zh-Hans": "不动", "zh-Hant": "不動", "en": "No move", "ja": "動かない"},
+  "吓一跳": {"zh-Hans": "吓一跳", "zh-Hant": "嚇一跳", "en": "Flinch", "ja": "びくっと"},
+  "逛角色市场": {"zh-Hans": "逛角色市场", "zh-Hant": "逛角色市場", "en": "Browse Market", "ja": "マーケットを見る"},
   "不换表情": {"zh-Hans": "不换表情", "zh-Hant": "不換表情", "en": "Keep expression", "ja": "表情はそのまま"},
   "不刷屏": {"zh-Hans": "不刷屏", "zh-Hant": "不洗版", "en": "Limits", "ja": "連投対策"},
   "屏幕上最多几个": {"zh-Hans": "屏幕上最多几个", "zh-Hant": "螢幕上最多幾個", "en": "Most on screen", "ja": "画面上の最大数"},

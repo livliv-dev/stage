@@ -1,11 +1,12 @@
 // A line: what a character (or you, a viewer, a game) says in a conversation, with its feeling and move. Every part of
 // Stage that makes, says, records or remembers lines shares these types, and one reading of a feeling and a move a
 // model names; nothing here imports anything that runs.
+import { EXTRA_ACTIONS } from '../../../protocol/src/stageCommands'
 import type { Locale } from '../i18n'
-import type { ListenerReaction, ReactionCue } from '../reactions'
+import type { ListenerReaction, ReactionCue, ReactionMove } from '../reactions'
 
 export type Emotion = 'neutral' | 'happy' | 'shy' | 'angry' | 'sad' | 'surprised'
-export type Move = 'none' | 'nod' | 'shake' | 'tilt' | 'hop' | 'shy'
+export type Move = ReactionMove
 /** human: typed by you; cut: it was interrupted (said up to there); audience: a viewer's message (弹幕), never said;
  *  seconds: how long it takes to say (its voice's length, set as it is said) */
 /** look: where the speaker's eyes go while it says the line: someone's name, 'camera' (the audience), 'away' (shy,
@@ -19,7 +20,7 @@ export type Line = { id: string; who: string; name: string; text: string; emotio
   audio?: string; demo?: number; demoLocale?: Locale }
 
 const EMOTIONS: Emotion[] = ['neutral', 'happy', 'shy', 'angry', 'sad', 'surprised']
-const MOVES: Move[] = ['none', 'nod', 'shake', 'tilt', 'hop', 'shy']
+const MOVES: readonly Move[] = ['none', 'nod', 'shake', 'tilt', 'hop', 'shy', ...EXTRA_ACTIONS]
 /** a feeling a model or a marker named, if a line can show it; else neutral */
 export const asEmotion = (value: unknown): Emotion => EMOTIONS.includes(value as Emotion) ? value as Emotion : 'neutral'
 /** a move a model named, if a line can play it; else none */

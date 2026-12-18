@@ -1,4 +1,4 @@
-import type { StageCommand, StageResult } from '../../protocol/src/stageCommands'
+import { EXTRA_ACTIONS, type StageCommand, type StageResult } from '../../protocol/src/stageCommands'
 import { ACTION_IDS } from '../../protocol/src/commands'
 import { mixer } from './mixer'
 import { actors, type Actor } from './actors'
@@ -21,7 +21,7 @@ export function stageState() {
       return { id: c.id, name: c.name, format: formatOf(c.model), remote: !!c.remote, hidden: !!c.hidden, muted: c.muted, volume: c.tuning.volume, driver: c.driver,
         parameters: actor?.status === 'ready' ? { ...actor.lastPose.params } : null, view: actor?.status === 'ready' ? { ...actor.lastPose.view } : null,
         status: c.hidden ? 'hidden' : actor?.status ?? 'loading', expression: actor?.expression ?? null, input: actor?.inputPhase ?? 'idle',
-        expressions: actor && actor.format !== 'png' ? actor.player.expressions.map((e) => ({ id: e.id, name: e.labels?.[getLocale()] ?? e.labels?.en ?? e.label })) : [], actions: c.remote ? [] : [...ACTION_IDS] }
+        expressions: actor && actor.format !== 'png' ? actor.player.expressions.map((e) => ({ id: e.id, name: e.labels?.[getLocale()] ?? e.labels?.en ?? e.label })) : [], actions: c.remote ? [] : [...ACTION_IDS, ...EXTRA_ACTIONS] }
     }),
   }
 }
@@ -121,8 +121,9 @@ export function performStageCommand(cmd: StageCommand | KeyCommand): StageResult
     if (actor.format === 'png') return { ok: false, status: 409, error: 'This PNG avatar has no expression images' }
     const id = /^\d+$/.test(cmd.id) ? actor.player.expressions[Number(cmd.id) - 1]?.id : cmd.id
     if (!id || !actor.player.expressions.some((e) => e.id === id)) return { ok: false, status: 404, error: 'Expression not found' }
-    if (cmd.duration !== undefined) actor.pulseExpression(id, cmd.duration, cmd.weight)
-    else if (cmd.on !== false || actor.expression === id) actor.setExpression(cmd.on === false ? null : id, cmd.weight)
+    const opts = cmd.blink !== undefined ? { blink: cmd.blink } : undefined
+    if (cmd.duration !== undefined) actor.pulseExpression(id, cmd.duration, cmd.weight, opts)
+    else if (cmd.on !== false || actor.expression === id) actor.setExpression(cmd.on === false ? null : id, cmd.weight, opts)
   } else if (cmd.do === 'act') {
     if (cmd.id === 'away') actor.setAway(true); else actor.act(cmd.id)
   } else if (cmd.do === 'clear') { actor.setAway(false); actor.setExpression(null) }

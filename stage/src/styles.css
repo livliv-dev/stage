@@ -381,7 +381,8 @@ a.get:hover { text-decoration: underline; text-underline-offset: 3px; }
 .popover.settings .about { display: block; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--fg-3); text-decoration: none; }
 .popover.settings .about:hover { color: var(--accent); }
 .label.split { display: flex; align-items: center; justify-content: space-between; }
-.label.split .link { padding: 0; font-size: 12px; }
+.label.split .link { padding: 0; font-size: 12px; display: inline-flex; align-items: center; gap: 3px; color: var(--accent); text-decoration: none; font-weight: 500; }
+.label.split a.link:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* 设置: a dialog in the middle over a dim stage (it is a place of its own, not a card by a button) */
 .scrim { position: fixed; inset: 0; background: rgb(20 18 15 / .28); z-index: var(--z-menu); }
 .popover.settings { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 520px; max-width:calc(100vw - 32px); max-height: min(780px, calc(100vh - 64px)); overflow-y: auto; z-index: calc(var(--z-menu) + 1); }

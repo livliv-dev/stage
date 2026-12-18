@@ -5,7 +5,7 @@
 
 export const PROP_IDS = ['pillow', 'paper', 'ball', 'star', 'heart'] as const
 export type PropId = (typeof PROP_IDS)[number]
-export const HIT_ACTIONS = ['tilt', 'shake', 'hop', 'nod', 'none'] as const
+export const HIT_ACTIONS = ['flinch', 'tilt', 'shake', 'hop', 'nod', 'none'] as const
 export type HitAction = (typeof HIT_ACTIONS)[number]
 
 export type ThrowSettings = {
@@ -34,7 +34,7 @@ export const THROWS: ThrowSettings = {
   on: false, character: null, props: ['pillow', 'paper', 'star'],
   cheer: { on: true, bits: 100, count: 1 }, sub: { on: true, count: 1 }, gift: { on: true, count: 1 },
   command: { on: false, word: '!feed', count: 1 },
-  action: 'tilt', expression: 'surprised', most: 8, perViewer: 30,
+  action: 'flinch', expression: 'surprised', most: 8, perViewer: 30,
 }
 /** what one event throws at most; more is merged into fewer, never dropped */
 export const VOLLEY = 10

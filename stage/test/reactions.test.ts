@@ -182,3 +182,108 @@ test('zero gesture strength leaves expression reactions available without playin
   assert.equal(s.director.react({ at: 0, feeling: 'happy', action: 'hop' }), true)
   assert.deepEqual(s.events.map(event => event.kind), ['expression'])
 })
+
+test('missing expressions fall back to rich facial moves and rotate to avoid repetition', () => {
+  assert.equal(planReaction({ at: 0, feeling: 'surprised' }, [], 0.8, 0.5).action, 'gasp')
+  assert.equal(planReaction({ at: 0, feeling: 'angry' }, [], 0.8, 0.5).action, 'glare')
+  assert.equal(planReaction({ at: 0, feeling: 'proud' }, [], 0.8, 0.5).action, 'smug')
+  assert.deepEqual(readReactionCues([{ at: 0.2, action: 'wink' }, { at: 0.6, action: 'flinch' }, { at: 0.9, action: 'backflip' }]), [
+    { at: 0.2, action: 'wink' }, { at: 0.6, action: 'flinch' },
+  ])
+  const s = setup({ cooldownSeconds: 0 })
+  assert.equal(s.director.react({ at: 0, feeling: 'curious' }), true)
+  assert.equal(s.director.react({ at: 0, feeling: 'curious' }), true)
+  assert.equal(s.director.react({ at: 0, feeling: 'curious' }), true)
+  assert.deepEqual(s.events.filter((e) => e.kind === 'action').map((e) => e.value), ['tilt', 'skeptical', 'lean'])
+})
+
+test('a minor happy beat keeps the smile already shown (longer) with a move; a strong one, or any other face, sets the face', () => {
+  const s = setup({ cooldownSeconds: 0 })
+  const exprs = () => s.events.filter((e) => e.kind === 'expression').map((e) => (e.value as unknown[])[0])
+  const acts = () => s.events.filter((e) => e.kind === 'action').map((e) => e.value)
+  assert.equal(s.director.react({ at: 0, feeling: 'happy' }), true)
+  assert.deepEqual(exprs(), ['smile'])
+  s.advance(1500)
+  assert.equal(s.director.react({ at: 0, feeling: 'happy', strength: 0.5 }), true)
+  assert.deepEqual(exprs(), ['smile'], 'not set again')
+  assert.deepEqual(acts(), ['perk'], 'a move instead')
+  s.advance(1500)  // 3 s: past the first cue's 1.8 s, the smile is still on (kept)
+  assert.deepEqual(exprs(), ['smile'])
+  assert.equal(s.director.react({ at: 0, feeling: 'happy', strength: 0.5 }), true)
+  assert.deepEqual(acts(), ['perk', 'wink'])
+  s.advance(1700)
+  assert.deepEqual(exprs(), ['smile'], 'still kept 1.7 s after the last beat')
+  s.advance(200)
+  assert.deepEqual(exprs(), ['smile', null], 'back to neutral 1.8 s after the last beat')
+  // a strong happy cue sets the smile even right after one
+  s.advance(500)
+  s.director.react({ at: 0, feeling: 'happy' })
+  s.advance(500)
+  s.director.react({ at: 0, feeling: 'happy' })
+  assert.deepEqual(exprs(), ['smile', null, 'smile', 'smile'])
+  // the review's case: happy, sad (strong), happy (strong) a second later: smiles at once
+  const t = setup()
+  t.director.play([{ at: 0, feeling: 'happy' }, { at: 0.25, feeling: 'sad' }, { at: 0.375, feeling: 'happy' }], 8)
+  t.advance(3000)
+  assert.deepEqual(t.events.filter((e) => e.kind === 'expression').map((e) => [(e.value as unknown[])[0], e.at]), [['smile', 0], [null, 1800], ['sad', 2000], ['smile', 3000]])
+})
+
+test('auto expressions request a blink hand-over, and so does going back to neutral', () => {
+  const opts: unknown[] = []
+  const host: ReactionHost = {
+    settings: () => ({ enabled: true, intensity: 0.8, holdSeconds: 1 }), canReact: () => true,
+    expressions: () => [{ id: 'smile', label: 'Smile' }], expressionStrength: () => 0.8,
+    expression: (_id, _w, o) => { opts.push(o); return true }, act: () => {}, look: () => {},
+  }
+  let now = 0
+  const timers: (() => void)[] = []
+  const d = new ReactionDirector(host, { now: () => now, later: (cb) => { timers.push(cb); return timers.length }, cancel: () => {} })
+  d.react({ at: 0, feeling: 'happy' })
+  now = 2000
+  timers.shift()?.()
+  assert.deepEqual(opts, [{ blink: true }, { blink: true }])
+})
+
+test('a face that went back to neutral, or that the user took over, is no swap: the next minor face shows', () => {
+  const s = setup({ cooldownSeconds: 0, holdSeconds: 1.2 })
+  s.director.react({ at: 0, feeling: 'happy' })
+  s.advance(1500)  // the smile ended at 1.2 s
+  s.director.react({ at: 0, feeling: 'sad', strength: 0.55 })
+  assert.deepEqual(s.events.filter((e) => e.kind === 'expression').map((e) => (e.value as unknown[])[0]), ['smile', null, 'sad'])
+  const t = setup({ cooldownSeconds: 0 })
+  t.director.react({ at: 0, feeling: 'happy' })
+  t.director.manual(true); t.director.manual(false)  // the user set a face, then cleared it
+  t.advance(1000)
+  t.director.react({ at: 0, feeling: 'sad', strength: 0.55 })
+  assert.equal((t.events.at(-1)?.value as unknown[])[0], 'sad')
+})
+
+test('a feeling with four moves plays all four in turn, whatever plays in between', () => {
+  // a model with no expressions: every feeling is a move
+  const director = (acts: unknown[]) => new ReactionDirector({
+    settings: () => ({ enabled: true, intensity: 0.8, cooldownSeconds: 0 }), canReact: () => true,
+    expressions: () => [], expressionStrength: () => 0.5, expression: () => true, act: (a) => { acts.push(a) }, look: () => {},
+  }, { now: () => 0, later: () => 0, cancel: () => {} })
+  const both: unknown[] = [], d = director(both)
+  for (let i = 0; i < 8; i++) { d.react({ at: 0, feeling: 'happy' }); d.react({ at: 0, feeling: 'sad' }) }
+  assert.deepEqual(both.filter((_, i) => i % 2 === 0), ['perk', 'wink', 'lean', 'bounce', 'perk', 'wink', 'lean', 'bounce'])
+  assert.deepEqual(both.filter((_, i) => i % 2 === 1), ['droop', 'downcast', 'sigh', 'droop', 'downcast', 'sigh', 'droop', 'downcast'])
+  const proud: unknown[] = [], p = director(proud)
+  for (let i = 0; i < 4; i++) p.react({ at: 0, feeling: 'proud' })
+  assert.deepEqual(proud, ['smug', 'wink', 'perk', 'nod'])
+})
+
+test('rapid minor full-face swaps within debounce window degrade to subtle moves instead of hotkey-mashing', () => {
+  const s = setup({ cooldownSeconds: 0 })
+  assert.equal(s.director.react({ at: 0, feeling: 'happy' }), true)
+  assert.deepEqual(s.events.map((e) => [e.kind, e.value]), [['expression', ['smile', 0.4]]])
+  s.advance(600)
+  // Minor low-strength cue 600ms later should NOT mash a full-face swap to sad; plays subtle move instead
+  assert.equal(s.director.react({ at: 0, feeling: 'sad', strength: 0.5 }, true), true)
+  assert.deepEqual(s.events.at(-1)?.kind, 'action')
+  assert.equal(s.events.at(-1)?.value, 'droop')
+  // Strong emotional turn (>= 0.7) or waiting past 1.8s still switches full-face cleanly
+  s.advance(1300)
+  assert.equal(s.director.react({ at: 0, feeling: 'sad', strength: 0.8 }, true), true)
+  assert.deepEqual(s.events.at(-1)?.value, ['sad', 0.32000000000000006])
+})
